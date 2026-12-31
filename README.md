@@ -21,6 +21,8 @@ A native 3D Android open-world prototype built with Godot 4.x.
 - Chunk creation is de-duplicated by grid coordinate; edge chunks are clipped to the configured 200 x 100 prototype world bounds.
 - The existing shared ground remains responsible for floor collision. This first streaming milestone streams region surface visuals only; buildings, traffic, NPCs and other world objects are not yet chunk-streamed.
 - Godot parser, editor and Android runtime verification are still pending.
+- Streamed chunk surfaces now use a deterministic low-amplitude noise field and subdivided meshes for subtle natural ground variation; per-vertex region colours let region boundaries appear within a chunk instead of assigning one colour to the whole tile.
+- Terrain variation is visual-only in this milestone: the shared mainland collision floor remains flat, and roads/buildings/NPCs are not yet height-conformed or streamed.
 
 ## Open the project
 1. Install Godot 4.x (the project is configured for Godot 4.3 compatibility).
