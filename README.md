@@ -60,3 +60,9 @@ This is a basic arcade handling prototype. It is not realistic vehicle simulatio
 - Added red/green signal lamp indicators tied to the timed traffic phases.
 - Crosswalks are visual markings only; pedestrian crossing permissions and vehicle collision yielding are not implemented yet.
 - The junction still needs in-engine visual and behaviour testing.
+
+
+## Road safety and signal visual milestone
+- Added basic lane centre dashes and zebra-crossing stripes around the Metro junction.
+- Traffic signal heads now have red, amber clearance and green indicator lamps tied to the controller phase.
+- Vehicle stop behaviour remains a simplified prototype; crossing safety, signal visibility and vehicle spacing need in-engine testing.
