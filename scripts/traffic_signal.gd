@@ -1,11 +1,13 @@
 extends Node3D
 
-@export var phase_duration: float = 7.0
+@export var vehicle_green_duration: float = 7.0
 @export var clearance_duration: float = 1.0
+@export var pedestrian_walk_duration: float = 4.0
 
+# 0: east-west green, 1: amber clearance, 2: pedestrian walk,
+# 3: north-south green, 4: amber clearance, 5: pedestrian walk.
+var phase := 0
 var phase_time := 0.0
-var horizontal_green := true
-var clearance_time := 0.0
 var lamps: Array[Dictionary] = []
 
 func _ready() -> void:
@@ -14,21 +16,22 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	phase_time += delta
-	if clearance_time > 0.0:
-		clearance_time = maxf(0.0, clearance_time - delta)
-		_update_lamps()
-		return
-	if phase_time >= phase_duration:
+	var duration := vehicle_green_duration
+	if phase == 1 or phase == 4:
+		duration = clearance_duration
+	elif phase == 2 or phase == 5:
+		duration = pedestrian_walk_duration
+	if phase_time >= duration:
 		phase_time = 0.0
-		horizontal_green = not horizontal_green
-		clearance_time = clearance_duration
-	_update_lamps()
+		phase = (phase + 1) % 6
+		_update_lamps()
 
 func can_pass(direction: Vector3) -> bool:
-	if clearance_time > 0.0:
-		return false
 	var horizontal := absf(direction.x) >= absf(direction.z)
-	return horizontal == horizontal_green
+	return (phase == 0 and horizontal) or (phase == 3 and not horizontal)
+
+func is_pedestrian_walk() -> bool:
+	return phase == 2 or phase == 5
 
 func _create_signal_heads() -> void:
 	_add_signal_head(Vector3(117.0, 0.0, 47.0), true)
@@ -75,16 +78,18 @@ func _make_lamp(tint: Color) -> MeshInstance3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = tint
 	material.emission_enabled = true
-	material.emission = tint * 0.05
+	material.emission = tint * 0.025
 	lamp.material_override = material
 	return lamp
 
 func _update_lamps() -> void:
 	for item in lamps:
-		var active_green: bool = item.horizontal == horizontal_green and clearance_time <= 0.0
-		var active_red: bool = item.horizontal != horizontal_green or clearance_time > 0.0
+		var horizontal: bool = item.horizontal
+		var active_green := (phase == 0 and horizontal) or (phase == 3 and not horizontal)
+		var active_amber := (phase == 1 and horizontal) or (phase == 4 and not horizontal)
+		var active_red := not active_green and not active_amber
 		_set_lamp(item.red, active_red)
-		_set_lamp(item.amber, clearance_time > 0.0)
+		_set_lamp(item.amber, active_amber)
 		_set_lamp(item.green, active_green)
 
 func _set_lamp(lamp: MeshInstance3D, active: bool) -> void:
