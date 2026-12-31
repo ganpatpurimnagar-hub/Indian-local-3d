@@ -1,0 +1,26 @@
+# Indian Local 3D
+
+A native 3D Android open-world prototype built with Godot 4.x.
+
+## Current milestone: mainland blockout
+- 20 km x 10 km connected world envelope (scaled to 200 x 100 Godot units).
+- Seven broad regions: Metro City, Old City, Village, Desert, Industrial Zone, Mountain and Coastal.
+- Third-person player movement and camera.
+- Low-cost Compatibility renderer configuration.
+
+## Open the project
+1. Install Godot 4.x (the project is configured for Godot 4.3 compatibility).
+2. Import this folder by selecting its `project.godot`.
+3. Run the main scene.
+
+## Controls
+- WASD / arrow keys: move
+- Space: jump
+- Shift: sprint
+- Mouse: rotate camera (click the game viewport first)
+
+## Important status
+This is an early playable blockout, not a finished open-world game. The regions are placeholder geometry. Vehicles, story missions, NPCs, traffic, interiors, streaming, save systems and Android APK export are not implemented yet. No Godot editor or Android device build test has been run as part of this commit.
+
+## World coordinate convention
+The planned world envelope is 20,000 m east-west by 10,000 m north-south. The prototype maps 100 m to one Godot unit to keep the blockout compact. Region geometry is illustrative and will be refined during production.
