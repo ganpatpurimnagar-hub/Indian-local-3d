@@ -16,6 +16,7 @@ var speed := 0.0
 var camera_pitch := -0.16
 var touch_layer: CanvasLayer
 var _interaction_locked_until_msec := 0
+var _exit_requested := false
 
 func _ready() -> void:
 	add_to_group("drivable_vehicles")
@@ -59,23 +60,32 @@ func enter_vehicle(character: CharacterBody3D) -> bool:
 	return true
 
 func exit_vehicle() -> bool:
-	if driver == null:
+	if driver == null or _exit_requested:
 		return false
+	_exit_requested = true
+	return true
 
+func _complete_vehicle_exit() -> void:
 	var old_driver := driver
+	if not is_instance_valid(old_driver):
+		driver = null
+		_exit_requested = false
+		return
+
 	var collision_node := old_driver.get_node_or_null("CollisionShape3D") as CollisionShape3D
 	if collision_node == null:
-		return false
+		_exit_requested = false
+		return
 
 	var exit_position := _find_safe_exit_position(old_driver, collision_node)
 	if exit_position == Vector3.INF:
-		return false
+		_exit_requested = false
+		return
 
 	driver = null
 	speed = 0.0
 	velocity = Vector3.ZERO
 	vehicle_camera.current = false
-	global_position = global_position
 	old_driver.global_position = exit_position
 	old_driver.velocity = Vector3.ZERO
 	old_driver.get_node("Body").visible = true
@@ -90,7 +100,7 @@ func exit_vehicle() -> bool:
 	if touch_layer:
 		touch_layer.queue_free()
 		touch_layer = null
-	return true
+	_exit_requested = false
 
 func _find_safe_exit_position(character: CharacterBody3D, collision_node: CollisionShape3D) -> Vector3:
 	var exit_shape: Shape3D = collision_node.shape
@@ -137,6 +147,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	if driver == null:
+		return
+	if _exit_requested:
+		_complete_vehicle_exit()
 		return
 	if Input.is_action_just_pressed("interact"):
 		exit_vehicle()
