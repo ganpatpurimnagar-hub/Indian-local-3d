@@ -24,3 +24,12 @@ This is an early playable blockout, not a finished open-world game. The regions 
 
 ## World coordinate convention
 The planned world envelope is 20,000 m east-west by 10,000 m north-south. The prototype maps 100 m to one Godot unit to keep the blockout compact. Region geometry is illustrative and will be refined during production.
+
+
+## Vehicle prototype milestone
+- A placeholder drivable car is placed beside the Metro City spawn.
+- Walk up to the car and press **F** on keyboard, or **ENTER** on mobile.
+- Drive with **W/A/S/D**; press **F** again or **EXIT** on mobile to leave.
+- Mobile buttons are created at runtime when the Android feature flag is active.
+
+This is a basic arcade handling prototype. It is not realistic vehicle simulation and has not yet been run in Godot or tested on an Android device.
