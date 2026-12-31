@@ -122,17 +122,26 @@ func _create_metro_blocks() -> void:
 	for i in range(block_positions.size()):
 		var footprint := Vector2(3.8, 3.6)
 		var height := 3.5 + float((i * 7) % 5) * 1.15
-		var building := MeshInstance3D.new()
-		building.name = "MetroBuilding_%02d" % i
+		var building_body := StaticBody3D.new()
+		building_body.name = "MetroBuilding_%02d" % i
 		var mesh := BoxMesh.new()
 		mesh.size = Vector3(footprint.x, height, footprint.y)
+		var building := MeshInstance3D.new()
 		building.mesh = mesh
-		building.position = Vector3(block_positions[i].x, height * 0.5, block_positions[i].y)
+		building.position.y = height * 0.5
 		var material := StandardMaterial3D.new()
 		material.albedo_color = building_colors[i % building_colors.size()]
 		material.roughness = 0.82
 		building.material_override = material
-		add_child(building)
+		building_body.add_child(building)
+		var collision := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = mesh.size
+		collision.shape = shape
+		collision.position.y = height * 0.5
+		building_body.add_child(collision)
+		building_body.position = Vector3(block_positions[i].x, 0.0, block_positions[i].y)
+		add_child(building_body)
 
 func _create_pedestrians() -> void:
 	var routes := [
