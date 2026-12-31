@@ -198,16 +198,43 @@ func _create_traffic_signals() -> void:
 		signal_controller.add_child(pole)
 	var head_mesh := BoxMesh.new()
 	head_mesh.size = Vector3(0.35, 0.85, 0.28)
-	var head := MeshInstance3D.new()
-	head.mesh = head_mesh
-	head.position = Vector3(0.0, 1.15, 0.0)
-	var head_material := StandardMaterial3D.new()
-	head_material.albedo_color = Color(0.08, 0.09, 0.10)
-	head.material_override = head_material
-	for pole in signal_controller.get_children():
-		if pole is MeshInstance3D:
-			pole.add_child(head.duplicate())
+	var lamp_mesh := SphereMesh.new()
+	lamp_mesh.radius = 0.09
+	lamp_mesh.height = 0.18
+	for index in range(2):
+		var pole := signal_controller.get_child(index) as MeshInstance3D
+		var head := MeshInstance3D.new()
+		head.mesh = head_mesh
+		head.position = pole.position + Vector3(0.0, 1.15, 0.0)
+		signal_controller.add_child(head)
+		var lamp := MeshInstance3D.new()
+		lamp.mesh = lamp_mesh
+		lamp.name = "HorizontalLamp_%d" % index if index == 0 else "VerticalLamp_%d" % index
+		lamp.position = pole.position + Vector3(0.0, 1.38, 0.16)
+		signal_controller.add_child(lamp)
+	_create_crosswalk_markings()
 
+
+func _create_crosswalk_markings() -> void:
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color(0.88, 0.89, 0.84)
+	paint.roughness = 1.0
+	for i in range(7):
+		var stripe := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(0.28, 0.025, 3.0)
+		stripe.mesh = mesh
+		stripe.position = Vector3(116.0 + float(i) * 0.48, 0.19, 50.0)
+		stripe.material_override = paint
+		add_child(stripe)
+	for i in range(7):
+		var stripe := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(2.5, 0.025, 0.28)
+		stripe.mesh = mesh
+		stripe.position = Vector3(120.0, 0.20, 46.0 + float(i) * 0.48)
+		stripe.material_override = paint
+		add_child(stripe)
 
 func _create_traffic() -> void:
 	var routes := [
