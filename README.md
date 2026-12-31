@@ -36,3 +36,8 @@ This is a basic arcade handling prototype. It is not realistic vehicle simulatio
 
 - A Metro Garage trigger supports basic vehicle repair and paint cycling.
 - Enter the marked garage area with the car; on desktop press **1** to repair and **2** to cycle paint. Mobile displays garage action buttons.
+
+## Metro City blockout milestone
+- Added 16 simple Metro City building blocks with collision.
+- Added four lightweight pedestrian characters following waypoint loops.
+- These are prototype placeholder meshes and patrol paths, not final art or full pedestrian AI.
