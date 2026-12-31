@@ -149,7 +149,8 @@ func _get_region_color(world_x: float, world_z: float) -> Color:
 			selected_region = region
 	if selected_region == null:
 		return _fallback_material.albedo_color
-	return selected_region.get("display_color") as Color
+	var region_color: Color = selected_region.get("display_color")
+	return region_color
 
 func _make_material(tint: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
