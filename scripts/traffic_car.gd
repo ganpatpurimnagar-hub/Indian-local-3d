@@ -33,7 +33,23 @@ func _ready() -> void:
 		return
 	travelled = route_length * start_offset
 	current_speed = cruise_speed
+	_create_collision_monitor()
 	_place_on_route()
+
+func _create_collision_monitor() -> void:
+	var monitor := Area3D.new()
+	monitor.name = "TrafficCollisionMonitor"
+	monitor.collision_layer = 2
+	monitor.collision_mask = 2
+	monitor.monitoring = true
+	monitor.monitorable = true
+	add_child(monitor)
+	var collision := CollisionShape3D.new()
+	collision.name = "VehicleProximityShape"
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(1.55, 0.85, 2.95)
+	collision.shape = shape
+	monitor.add_child(collision)
 
 func _build_route_cache() -> void:
 	baked_points.clear()
@@ -95,7 +111,11 @@ func _physics_process(delta: float) -> void:
 			# Progressive approach speed; stop before entering the junction.
 			target_speed = cruise_speed * clampf((distance_to_intersection - 3.0) / 6.0, 0.0, 1.0)
 	var vehicle_speed_limit := _vehicle_speed_limit(direction)
-	waiting_for_vehicle = vehicle_speed_limit < cruise_speed - 0.05
+	var emergency_collision := _has_overlapping_traffic_vehicle()
+	waiting_for_vehicle = vehicle_speed_limit < cruise_speed - 0.05 or emergency_collision
+	if emergency_collision:
+		# Stop when another traffic vehicle enters the body-sized proximity volume.
+		vehicle_speed_limit = 0.0
 	target_speed = minf(target_speed, vehicle_speed_limit)
 	var rate := braking if target_speed < current_speed else acceleration
 	current_speed = move_toward(current_speed, target_speed, rate * delta)
@@ -115,6 +135,18 @@ func _distance_along_route_to_intersection() -> float:
 			nearest_world_distance = world_distance
 			nearest_route_distance = baked_cumulative[i]
 	return fposmod(nearest_route_distance - travelled, route_length)
+
+func _has_overlapping_traffic_vehicle() -> bool:
+	var monitor := get_node_or_null("TrafficCollisionMonitor") as Area3D
+	if monitor == null:
+		return false
+	for other_area in monitor.get_overlapping_areas():
+		if not is_instance_valid(other_area):
+			continue
+		var other_vehicle := other_area.get_parent()
+		if other_vehicle != self and other_vehicle != null and other_vehicle.is_in_group("traffic"):
+			return true
+	return false
 
 func _vehicle_speed_limit(direction: Vector3) -> float:
 	var allowed_speed := cruise_speed
