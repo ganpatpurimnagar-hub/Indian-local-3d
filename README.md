@@ -79,3 +79,10 @@ This is a basic arcade handling prototype. It is not realistic vehicle simulatio
 - Traffic cars now decelerate progressively when approaching a red signal and accelerate back toward cruise speed when allowed.
 - The traffic signal controller is created before signal-dependent crossing pedestrians, avoiding a missing-node lookup during world setup.
 - Vehicle spacing remains a basic proximity check; it is not a full physics-based braking or intersection reservation system.
+
+
+## Closed traffic routes and turning prototype
+- Replaced two-point back-and-forth traffic paths with closed waypoint loops.
+- One Metro car now follows a right-turn path through the central junction and returns along the southern corridor.
+- Cars that receive permission to enter the junction are allowed to finish their turn before checking the next signal phase.
+- Routes are still simplified waypoint paths; lane markings, turn radii, vehicle-to-vehicle collision physics and right-of-way need in-engine testing.
