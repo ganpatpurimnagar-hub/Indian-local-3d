@@ -88,6 +88,8 @@ func _try_enter_vehicle() -> bool:
 			continue
 		if not candidate.has_method("enter_vehicle"):
 			continue
+		if candidate.get("driver") != null:
+			continue
 
 		var vehicle := candidate as Node3D
 		var distance_squared := global_position.distance_squared_to(vehicle.global_position)
