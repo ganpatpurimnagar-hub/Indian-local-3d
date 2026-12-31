@@ -17,6 +17,7 @@ func _ready() -> void:
 	_create_ground()
 	_create_regions()
 	_create_roads()
+	_create_road_markings()
 	_create_landmarks()
 	_create_metro_blocks()
 	_create_pedestrians()
@@ -63,6 +64,33 @@ func _create_roads() -> void:
 	_add_road(Vector3(120,0.13,5), Vector3(120,0.13,95), 2.5)
 	_add_road(Vector3(45,0.13,78), Vector3(160,0.13,75), 1.5)
 	_add_road(Vector3(55,0.13,25), Vector3(165,0.13,25), 1.5)
+
+func _create_road_markings() -> void:
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color(0.88, 0.86, 0.72)
+	paint.roughness = 1.0
+	# Dashed centre lines on the two main Metro corridors.
+	for x in range(12, 188, 8):
+		_add_marking(Vector3(float(x), 0.19, 50.0), Vector3(3.2, 0.025, 0.12), paint)
+	for z in range(10, 92, 8):
+		_add_marking(Vector3(120.0, 0.20, float(z)), Vector3(0.12, 0.025, 2.8), paint)
+	# Zebra crossings on both sides of the central junction.
+	for z in [46.5, 53.5]:
+		for x in range(116, 125, 2):
+			_add_marking(Vector3(float(x), 0.205, z), Vector3(0.85, 0.025, 0.55), paint)
+	for x in [116.5, 123.5]:
+		for z in range(46, 55, 2):
+			_add_marking(Vector3(x, 0.215, float(z)), Vector3(0.55, 0.025, 0.85), paint)
+
+func _add_marking(location: Vector3, dimensions: Vector3, material: Material) -> void:
+	var marking := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	marking.mesh = mesh
+	marking.position = location
+	marking.material_override = material
+	add_child(marking)
+
 
 func _add_road(a: Vector3, b: Vector3, width: float) -> void:
 	var road := MeshInstance3D.new()
@@ -184,57 +212,7 @@ func _create_traffic_signals() -> void:
 	signal_controller.name = "MetroTrafficSignal"
 	signal_controller.set_script(load("res://scripts/traffic_signal.gd"))
 	add_child(signal_controller)
-	var pole_material := StandardMaterial3D.new()
-	pole_material.albedo_color = Color(0.12, 0.13, 0.14)
-	var pole_mesh := CylinderMesh.new()
-	pole_mesh.top_radius = 0.08
-	pole_mesh.bottom_radius = 0.10
-	pole_mesh.height = 3.0
-	for location in [Vector3(117.0, 1.5, 47.0), Vector3(123.0, 1.5, 53.0)]:
-		var pole := MeshInstance3D.new()
-		pole.mesh = pole_mesh
-		pole.material_override = pole_material
-		pole.position = location
-		signal_controller.add_child(pole)
-	var head_mesh := BoxMesh.new()
-	head_mesh.size = Vector3(0.35, 0.85, 0.28)
-	var lamp_mesh := SphereMesh.new()
-	lamp_mesh.radius = 0.09
-	lamp_mesh.height = 0.18
-	for index in range(2):
-		var pole := signal_controller.get_child(index) as MeshInstance3D
-		var head := MeshInstance3D.new()
-		head.mesh = head_mesh
-		head.position = pole.position + Vector3(0.0, 1.15, 0.0)
-		signal_controller.add_child(head)
-		var lamp := MeshInstance3D.new()
-		lamp.mesh = lamp_mesh
-		lamp.name = "HorizontalLamp_%d" % index if index == 0 else "VerticalLamp_%d" % index
-		lamp.position = pole.position + Vector3(0.0, 1.38, 0.16)
-		signal_controller.add_child(lamp)
-	_create_crosswalk_markings()
 
-
-func _create_crosswalk_markings() -> void:
-	var paint := StandardMaterial3D.new()
-	paint.albedo_color = Color(0.88, 0.89, 0.84)
-	paint.roughness = 1.0
-	for i in range(7):
-		var stripe := MeshInstance3D.new()
-		var mesh := BoxMesh.new()
-		mesh.size = Vector3(0.28, 0.025, 3.0)
-		stripe.mesh = mesh
-		stripe.position = Vector3(116.0 + float(i) * 0.48, 0.19, 50.0)
-		stripe.material_override = paint
-		add_child(stripe)
-	for i in range(7):
-		var stripe := MeshInstance3D.new()
-		var mesh := BoxMesh.new()
-		mesh.size = Vector3(2.5, 0.025, 0.28)
-		stripe.mesh = mesh
-		stripe.position = Vector3(120.0, 0.20, 46.0 + float(i) * 0.48)
-		stripe.material_override = paint
-		add_child(stripe)
 
 func _create_traffic() -> void:
 	var routes := [
