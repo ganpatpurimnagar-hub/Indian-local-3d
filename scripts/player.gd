@@ -77,6 +77,8 @@ func _add_touch_button(layer: CanvasLayer, caption: String, action_name: String,
 	layer.add_child(button)
 
 func _physics_process(delta: float) -> void:
+	if Input.is_action_just_pressed("interact"):
+		_try_enter_vehicle()
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	elif Input.is_action_just_pressed("jump"):
