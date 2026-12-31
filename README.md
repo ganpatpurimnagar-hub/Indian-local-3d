@@ -53,3 +53,10 @@ This is a basic arcade handling prototype. It is not realistic vehicle simulatio
 - Traffic cars now pause when their travel direction has a red phase and resume on green.
 - Added two north-south traffic cars to exercise the second signal phase.
 - This remains a simple single-junction prototype; signal lamp visuals, stop-line placement and vehicle spacing need in-engine validation. No Godot runtime or Android build has been verified.
+
+
+## Pedestrian crossing and signal visuals
+- Added painted crosswalk stripes at the Metro intersection.
+- Added red/green signal lamp indicators tied to the timed traffic phases.
+- Crosswalks are visual markings only; pedestrian crossing permissions and vehicle collision yielding are not implemented yet.
+- The junction still needs in-engine visual and behaviour testing.
