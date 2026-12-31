@@ -89,26 +89,30 @@ func _physics_process(delta: float) -> void:
 			waiting_at_signal = true
 			# Progressive approach speed; stop before entering the junction.
 			target_speed = cruise_speed * clampf((distance_to_intersection - 3.0) / 6.0, 0.0, 1.0)
-	waiting_for_vehicle = _has_vehicle_ahead(direction)
-	if waiting_for_vehicle:
-		target_speed = minf(target_speed, 0.0)
+	var vehicle_speed_limit := _vehicle_speed_limit(direction)
+	waiting_for_vehicle = vehicle_speed_limit < cruise_speed - 0.05
+	target_speed = minf(target_speed, vehicle_speed_limit)
 	var rate := braking if target_speed < current_speed else acceleration
 	current_speed = move_toward(current_speed, target_speed, rate * delta)
 	travelled = fposmod(travelled + current_speed * delta, route_length)
 	_place_on_route()
 
-func _has_vehicle_ahead(direction: Vector3) -> bool:
+func _vehicle_speed_limit(direction: Vector3) -> float:
+	var allowed_speed := cruise_speed
 	for other in get_tree().get_nodes_in_group("traffic"):
 		if other == self or not is_instance_valid(other):
 			continue
 		var offset: Vector3 = other.global_position - global_position
 		var forward_distance := offset.dot(direction)
-		if forward_distance <= 0.0 or forward_distance > 4.2:
+		if forward_distance <= 0.0 or forward_distance > 12.0:
 			continue
 		var lateral_distance := (offset - direction * forward_distance).length()
-		if lateral_distance < 1.35:
-			return true
-	return false
+		if lateral_distance >= 1.35:
+			continue
+		# Reduce speed progressively as the gap closes instead of stopping abruptly.
+		var following_speed := clampf((forward_distance - 3.0) * 0.85, 0.0, cruise_speed)
+		allowed_speed = minf(allowed_speed, following_speed)
+	return allowed_speed
 
 func _current_direction() -> Vector3:
 	var behind := _sample_route(travelled - 0.6)
