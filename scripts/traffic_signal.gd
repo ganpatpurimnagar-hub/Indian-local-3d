@@ -3,6 +3,7 @@ extends Node3D
 @export var vehicle_green_duration: float = 7.0
 @export var clearance_duration: float = 1.0
 @export var pedestrian_walk_duration: float = 4.0
+@export var intersection_center := Vector3(120.0, 0.0, 50.0)
 
 # 0: east-west green, 1: amber clearance, 2: pedestrian walk,
 # 3: north-south green, 4: amber clearance, 5: pedestrian walk.
@@ -34,8 +35,8 @@ func is_pedestrian_walk() -> bool:
 	return phase == 2 or phase == 5
 
 func _create_signal_heads() -> void:
-	_add_signal_head(Vector3(117.0, 0.0, 47.0), true)
-	_add_signal_head(Vector3(123.0, 0.0, 53.0), false)
+	_add_signal_head(intersection_center + Vector3(-3.0, 0.0, -3.0), true)
+	_add_signal_head(intersection_center + Vector3(3.0, 0.0, 3.0), false)
 
 func _add_signal_head(location: Vector3, faces_horizontal: bool) -> void:
 	var pole := MeshInstance3D.new()
