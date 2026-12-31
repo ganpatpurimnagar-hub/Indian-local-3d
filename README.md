@@ -114,3 +114,10 @@ This is a basic arcade handling prototype. It is not realistic vehicle simulatio
 - Assigned the two north-corridor traffic loops to that controller instead of incorrectly sharing the central Metro signal.
 - Increased the red-light stopping radius so the car body is less likely to intrude into the junction while waiting.
 - Both junctions currently share the same phase timing; independent phase offsets and runtime traffic testing remain future work.
+
+## World chunk streaming hardening
+- Chunk meshes are clipped to the configured mainland bounds, including partial edge chunks.
+- Overlapping region definitions now resolve to the smallest containing region, so specific districts such as Old City take priority over larger surrounding regions.
+- Region surface materials are cached and reused instead of allocating a new material for every chunk.
+- The chunk manager exposes `refresh_now()`, `is_position_loaded(world_position)`, `get_loaded_chunk_count()` and `get_loaded_chunk_keys()` for future world systems and diagnostics.
+- These chunks currently stream lightweight coloured surface tiles only. Buildings, NPCs, traffic, props and terrain detail are not streamed by this manager yet. Godot runtime and Android performance testing are still required.
