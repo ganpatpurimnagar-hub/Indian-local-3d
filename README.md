@@ -41,3 +41,8 @@ This is a basic arcade handling prototype. It is not realistic vehicle simulatio
 - Added 16 simple Metro City building blocks with collision.
 - Added four lightweight pedestrian characters following waypoint loops.
 - These are prototype placeholder meshes and patrol paths, not final art or full pedestrian AI.
+
+## Traffic prototype milestone
+- Added four lightweight traffic cars on two straight road corridors.
+- Cars follow waypoint routes, maintain lane offsets and use simple constant-speed movement.
+- Traffic is visual prototype AI only: no junction right-of-way, collision avoidance, signals or advanced driving behaviour yet.
