@@ -87,7 +87,7 @@ This is a basic arcade handling prototype. It is not realistic vehicle simulatio
 
 ## Closed traffic routes and turning prototype
 - Replaced two-point back-and-forth traffic paths with closed waypoint loops.
-- One Metro car now follows a right-turn path through the central junction and returns along the southern corridor.
+- One Metro car now follows a curved turning path through the central junction, using additional route control points to smooth the bend before returning along the corridor.
 - Cars that receive permission to enter the junction are allowed to finish their turn before checking the next signal phase.
 - Routes are still simplified waypoint paths; lane markings, turn radii, vehicle-to-vehicle collision physics and right-of-way need in-engine testing.
 
