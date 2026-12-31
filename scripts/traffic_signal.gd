@@ -17,15 +17,21 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	phase_time += delta
+	var duration := _current_phase_duration()
+	# Preserve elapsed time if a frame takes longer than the current phase.
+	while phase_time >= duration:
+		phase_time -= duration
+		phase = (phase + 1) % 6
+		_update_lamps()
+		duration = _current_phase_duration()
+
+func _current_phase_duration() -> float:
 	var duration := vehicle_green_duration
 	if phase == 1 or phase == 4:
 		duration = clearance_duration
 	elif phase == 2 or phase == 5:
 		duration = pedestrian_walk_duration
-	if phase_time >= duration:
-		phase_time = 0.0
-		phase = (phase + 1) % 6
-		_update_lamps()
+	return maxf(duration, 0.1)
 
 func can_pass(direction: Vector3) -> bool:
 	var horizontal := absf(direction.x) >= absf(direction.z)
