@@ -248,13 +248,15 @@ func _create_traffic_signals() -> void:
 
 
 func _create_traffic() -> void:
+	# Closed waypoint loops prevent cars from reversing along the same lane.
+	# Route 0 takes a right turn at the Metro junction and returns on the southern corridor.
 	var routes := [
-		[Vector3(10, 0.55, 49.1), Vector3(185, 0.55, 49.1)],
-		[Vector3(185, 0.55, 50.9), Vector3(10, 0.55, 50.9)],
-		[Vector3(48, 0.55, 74.1), Vector3(156, 0.55, 74.1)],
-		[Vector3(156, 0.55, 75.9), Vector3(48, 0.55, 75.9)],
-		[Vector3(119.1, 0.55, 8), Vector3(119.1, 0.55, 92)],
-		[Vector3(120.9, 0.55, 92), Vector3(120.9, 0.55, 8)]
+		[Vector3(10, 0.55, 49.1), Vector3(115.5, 0.55, 49.1), Vector3(118.0, 0.55, 49.7), Vector3(120.0, 0.55, 51.5), Vector3(120.9, 0.55, 54.0), Vector3(120.9, 0.55, 72.0), Vector3(10, 0.55, 72.0), Vector3(8.0, 0.55, 70.0), Vector3(8.0, 0.55, 51.1)],
+		[Vector3(185, 0.55, 50.9), Vector3(14.5, 0.55, 50.9), Vector3(12.0, 0.55, 50.3), Vector3(10.0, 0.55, 48.5), Vector3(9.1, 0.55, 46.0), Vector3(9.1, 0.55, 28.0), Vector3(185, 0.55, 28.0), Vector3(187.0, 0.55, 30.0), Vector3(187.0, 0.55, 48.9)],
+		[Vector3(48, 0.55, 74.1), Vector3(156, 0.55, 74.1), Vector3(158, 0.55, 76.1), Vector3(158, 0.55, 80.0), Vector3(46, 0.55, 80.0), Vector3(46, 0.55, 76.1)],
+		[Vector3(156, 0.55, 75.9), Vector3(48, 0.55, 75.9), Vector3(46, 0.55, 73.9), Vector3(46, 0.55, 70.0), Vector3(158, 0.55, 70.0), Vector3(158, 0.55, 73.9)],
+		[Vector3(119.1, 0.55, 8), Vector3(119.1, 0.55, 92), Vector3(117.1, 0.55, 94), Vector3(112.0, 0.55, 94), Vector3(112.0, 0.55, 6), Vector3(117.1, 0.55, 6)],
+		[Vector3(120.9, 0.55, 92), Vector3(120.9, 0.55, 8), Vector3(122.9, 0.55, 6), Vector3(128.0, 0.55, 6), Vector3(128.0, 0.55, 94), Vector3(122.9, 0.55, 94)]
 	]
 	var paint_colors := [
 		Color(0.72, 0.16, 0.12), Color(0.12, 0.28, 0.68),
