@@ -6,6 +6,7 @@ extends CharacterBody3D
 @export var max_reverse_speed := 8.0
 @export var steering_rate := 1.7
 @export var drag := 5.0
+@export var interaction_cooldown_seconds := 0.55
 
 @onready var vehicle_camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
 @onready var camera_pivot: Node3D = $CameraPivot
@@ -14,6 +15,8 @@ var driver: CharacterBody3D
 var speed := 0.0
 var camera_pitch := -0.16
 var touch_layer: CanvasLayer
+var _interaction_locked_until_msec := 0
+var _exit_requested := false
 
 func _ready() -> void:
 	add_to_group("drivable_vehicles")
@@ -34,10 +37,19 @@ func _add_key(action_name: String, key: int) -> void:
 	if not InputMap.action_has_event(action_name, event):
 		InputMap.action_add_event(action_name, event)
 
-func enter_vehicle(character: CharacterBody3D) -> void:
-	if driver != null:
-		return
+func enter_vehicle(character: CharacterBody3D) -> bool:
+	if not is_instance_valid(character) or driver != null:
+		return false
+	if Time.get_ticks_msec() < _interaction_locked_until_msec:
+		return false
+	if not character.has_method("is_vehicle_interaction_guarded"):
+		return false
+	if not bool(character.call("is_vehicle_interaction_guarded")):
+		return false
+
 	driver = character
+	speed = 0.0
+	velocity = Vector3.ZERO
 	driver.set_physics_process(false)
 	driver.get_node("Body").visible = false
 	driver.get_node("CollisionShape3D").set_deferred("disabled", true)
@@ -45,24 +57,85 @@ func enter_vehicle(character: CharacterBody3D) -> void:
 	vehicle_camera.current = true
 	if OS.has_feature("mobile"):
 		_create_drive_controls()
+	return true
 
-func exit_vehicle() -> void:
-	if driver == null:
-		return
+func exit_vehicle() -> bool:
+	if driver == null or _exit_requested:
+		return false
+	_exit_requested = true
+	return true
+
+func _complete_vehicle_exit() -> void:
 	var old_driver := driver
+	if not is_instance_valid(old_driver):
+		driver = null
+		_exit_requested = false
+		return
+
+	var collision_node := old_driver.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if collision_node == null:
+		_exit_requested = false
+		return
+
+	var exit_position := _find_safe_exit_position(old_driver, collision_node)
+	if exit_position == Vector3.INF:
+		_exit_requested = false
+		return
+
 	driver = null
+	speed = 0.0
+	velocity = Vector3.ZERO
 	vehicle_camera.current = false
-	old_driver.global_position = global_position + global_transform.basis.x * 2.5 + Vector3.UP * 0.2
+	old_driver.global_position = exit_position
 	old_driver.velocity = Vector3.ZERO
 	old_driver.get_node("Body").visible = true
-	old_driver.get_node("CollisionShape3D").set_deferred("disabled", false)
+	collision_node.set_deferred("disabled", false)
 	old_driver.get_node("CameraPivot/SpringArm3D/Camera3D").current = true
 	old_driver.set_physics_process(true)
 	if old_driver.has_method("set_controls_visible"):
-		old_driver.set_controls_visible(true)
+		old_driver.call("set_controls_visible", true)
+	if old_driver.has_method("start_vehicle_interact_cooldown"):
+		old_driver.call("start_vehicle_interact_cooldown", interaction_cooldown_seconds)
+	_interaction_locked_until_msec = Time.get_ticks_msec() + int(interaction_cooldown_seconds * 1000.0)
 	if touch_layer:
 		touch_layer.queue_free()
 		touch_layer = null
+	_exit_requested = false
+
+func _find_safe_exit_position(character: CharacterBody3D, collision_node: CollisionShape3D) -> Vector3:
+	var exit_shape: Shape3D = collision_node.shape
+	if not exit_shape is CapsuleShape3D:
+		var fallback_capsule := CapsuleShape3D.new()
+		fallback_capsule.radius = 0.45
+		fallback_capsule.height = 1.8
+		exit_shape = fallback_capsule
+
+	var right := global_transform.basis.x.normalized()
+	var forward := -global_transform.basis.z.normalized()
+	var offsets := [
+		right * 2.5,
+		-right * 2.5,
+		-forward * 2.8,
+		forward * 3.2,
+		right * 4.0,
+		-right * 4.0
+	]
+	for offset in offsets:
+		var candidate: Vector3 = global_position + offset + Vector3.UP * 0.15
+		if _is_exit_position_clear(character, collision_node, exit_shape, candidate):
+			return candidate
+	return Vector3.INF
+
+func _is_exit_position_clear(character: CharacterBody3D, collision_node: CollisionShape3D, exit_shape: Shape3D, candidate: Vector3) -> bool:
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = exit_shape
+	var shape_origin := candidate + character.global_transform.basis * collision_node.position
+	query.transform = Transform3D(character.global_transform.basis, shape_origin)
+	query.collision_mask = character.collision_mask
+	query.collide_with_bodies = true
+	query.collide_with_areas = false
+	query.exclude = [get_rid(), character.get_rid()]
+	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if driver == null:
@@ -74,6 +147,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	if driver == null:
+		return
+	if _exit_requested:
+		_complete_vehicle_exit()
 		return
 	if Input.is_action_just_pressed("interact"):
 		exit_vehicle()
