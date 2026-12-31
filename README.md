@@ -46,10 +46,10 @@ This is a basic arcade handling prototype. It is not realistic vehicle simulatio
 - Added six lightweight traffic cars following closed waypoint loops across the Metro corridors.
 - Catmull-Rom route sampling smooths vehicle movement through bends.
 - Two signalized junction controllers manage vehicle and pedestrian phases.
-- Traffic cars adjust their target following gap using relative closing speed, then match the lead car's speed to reduce tailgating.
+- Traffic cars calculate clear space between vehicle bodies, increase the required gap when closing quickly, and match the lead car's speed to reduce tailgating.
 - Following look-ahead, minimum gap, closing-speed gap factor and same-lane tolerance are exported for in-engine tuning.
 - Signal braking now measures distance forward along each car's route to the nearest junction point, avoiding radial-distance checks on unrelated parts of a loop.
-- This remains prototype traffic AI; physical collision handling, exact painted stop-line alignment and runtime tuning are still outstanding.
+- This remains prototype traffic AI; physical collision shapes, exact painted stop-line alignment and runtime tuning are still outstanding.
 
 
 ## Signalized intersection prototype
