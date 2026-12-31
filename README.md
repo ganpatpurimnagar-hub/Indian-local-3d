@@ -66,3 +66,10 @@ This is a basic arcade handling prototype. It is not realistic vehicle simulatio
 - Added basic lane centre dashes and zebra-crossing stripes around the Metro junction.
 - Traffic signal heads now have red, amber clearance and green indicator lamps tied to the controller phase.
 - Vehicle stop behaviour remains a simplified prototype; crossing safety, signal visibility and vehicle spacing need in-engine testing.
+
+
+## Pedestrian crossing and traffic spacing milestone
+- The Metro signal now includes dedicated pedestrian-walk phases with all vehicle directions held red.
+- Two crossing pedestrians wait at the curb and cross only during the pedestrian phase.
+- Traffic cars check for a same-lane vehicle ahead and pause to reduce prototype vehicle overlap.
+- This is basic waypoint-based behaviour, not a full traffic simulation. Collision-aware path planning, safe stopping distances and signal timing still need Godot runtime testing.
