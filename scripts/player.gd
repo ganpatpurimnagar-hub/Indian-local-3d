@@ -10,6 +10,8 @@ extends CharacterBody3D
 var gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity"))
 var camera_pitch: float = -0.18
 var touch_layer: CanvasLayer
+var _vehicle_interact_guard := false
+var _vehicle_guard_epoch := 0
 
 func _ready() -> void:
 	_ensure_input_actions()
@@ -79,7 +81,25 @@ func _add_touch_button(layer: CanvasLayer, caption: String, action_name: String,
 	button.button_up.connect(func() -> void: Input.action_release(action_name))
 	layer.add_child(button)
 
+func is_vehicle_interaction_guarded() -> bool:
+	return _vehicle_interact_guard
+
+func start_vehicle_interact_cooldown(seconds: float = 0.55) -> void:
+	_vehicle_interact_guard = true
+	_vehicle_guard_epoch += 1
+	var guard_epoch := _vehicle_guard_epoch
+	_release_vehicle_interact_guard_after(seconds, guard_epoch)
+
+func _release_vehicle_interact_guard_after(seconds: float, guard_epoch: int) -> void:
+	await get_tree().create_timer(maxf(seconds, 0.05)).timeout
+	if guard_epoch == _vehicle_guard_epoch:
+		_vehicle_interact_guard = false
+
 func _try_enter_vehicle() -> bool:
+	if _vehicle_interact_guard:
+		return false
+	start_vehicle_interact_cooldown(0.65)
+
 	var nearest_vehicle: Node3D = null
 	var nearest_distance_squared := 3.5 * 3.5
 
@@ -100,7 +120,9 @@ func _try_enter_vehicle() -> bool:
 	if nearest_vehicle == null:
 		return false
 
-	nearest_vehicle.call("enter_vehicle", self)
+	var entered := bool(nearest_vehicle.call("enter_vehicle", self))
+	if not entered:
+		return false
 	set_controls_visible(false)
 	return true
 
