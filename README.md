@@ -71,7 +71,7 @@ This is a basic arcade handling prototype. It is not realistic vehicle simulatio
 ## Pedestrian crossing and traffic spacing milestone
 - The Metro signal now includes dedicated pedestrian-walk phases with all vehicle directions held red.
 - Two crossing pedestrians wait at the curb and cross only during the pedestrian phase.
-- Traffic cars check for a same-lane vehicle ahead and pause to reduce prototype vehicle overlap.
+- Traffic cars now use a 12 m same-lane look-ahead and progressively reduce speed as the following gap closes, rather than applying an immediate full stop.
 - This is basic waypoint-based behaviour, not a full traffic simulation. Collision-aware path planning, safe stopping distances and signal timing still need Godot runtime testing.
 
 
