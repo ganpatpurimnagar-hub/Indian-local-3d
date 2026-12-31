@@ -4,6 +4,10 @@ extends Node3D
 @export var cruise_speed: float = 5.5
 @export var acceleration: float = 3.0
 @export var braking: float = 7.0
+@export_range(1.0, 30.0, 0.5) var following_lookahead: float = 12.0
+@export_range(0.5, 8.0, 0.1) var following_min_gap: float = 3.5
+@export_range(0.0, 2.0, 0.05) var closing_speed_gap_factor: float = 0.8
+@export_range(0.5, 3.0, 0.05) var same_lane_tolerance: float = 1.35
 @export_range(0.0, 1.0) var start_offset: float = 0.0
 @export var intersection_position := Vector3(120.0, 0.55, 50.0)
 @export var signal_controller: Node
@@ -122,15 +126,15 @@ func _vehicle_speed_limit(direction: Vector3) -> float:
 			continue
 		var offset: Vector3 = other.global_position - global_position
 		var forward_distance := offset.dot(direction)
-		if forward_distance <= 0.0 or forward_distance > 12.0:
+		if forward_distance <= 0.0 or forward_distance > following_lookahead:
 			continue
 		var lateral_distance := (offset - direction * forward_distance).length()
-		if lateral_distance >= 1.35:
+		if lateral_distance >= same_lane_tolerance:
 			continue
 		# Increase the target gap when closing quickly, then match the lead car's speed.
 		var lead_speed := maxf(float(other.get("current_speed")), 0.0)
 		var closing_speed := maxf(current_speed - lead_speed, 0.0)
-		var desired_gap := 3.5 + closing_speed * 0.8
+		var desired_gap := following_min_gap + closing_speed * closing_speed_gap_factor
 		var following_speed := clampf(lead_speed + (forward_distance - desired_gap) * 0.85, 0.0, cruise_speed)
 		allowed_speed = minf(allowed_speed, following_speed)
 	return allowed_speed
