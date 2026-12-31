@@ -20,6 +20,7 @@ func _ready() -> void:
 	_create_landmarks()
 	_create_metro_blocks()
 	_create_pedestrians()
+	_create_traffic_signals()
 	_create_traffic()
 	_create_sun()
 
@@ -178,12 +179,55 @@ func _create_pedestrians() -> void:
 		add_child(pedestrian)
 
 
+func _create_traffic_signals() -> void:
+	var signal_controller := Node3D.new()
+	signal_controller.name = "MetroTrafficSignal"
+	signal_controller.set_script(load("res://scripts/traffic_signal.gd"))
+	add_child(signal_controller)
+	var pole_material := StandardMaterial3D.new()
+	pole_material.albedo_color = Color(0.12, 0.13, 0.14)
+	var pole_mesh := CylinderMesh.new()
+	pole_mesh.top_radius = 0.08
+	pole_mesh.bottom_radius = 0.10
+	pole_mesh.height = 3.0
+	for location in [Vector3(117.0, 1.5, 47.0), Vector3(123.0, 1.5, 53.0)]:
+		var pole := MeshInstance3D.new()
+		pole.mesh = pole_mesh
+		pole.material_override = pole_material
+		pole.position = location
+		signal_controller.add_child(pole)
+	var head_mesh := BoxMesh.new()
+	head_mesh.size = Vector3(0.35, 0.85, 0.28)
+	var head := MeshInstance3D.new()
+	head.mesh = head_mesh
+	head.position = Vector3(0.0, 1.15, 0.0)
+	var head_material := StandardMaterial3D.new()
+	head_material.albedo_color = Color(0.08, 0.09, 0.10)
+	head.material_override = head_material
+	for pole in signal_controller.get_children():
+		if pole is MeshInstance3D:
+			pole.add_child(head.duplicate())
+			var red := MeshInstance3D.new()
+			var lamp := SphereMesh.new()
+			lamp.radius = 0.09
+			lamp.height = 0.18
+			red.mesh = lamp
+			red.position = Vector3(0.0, 1.38, 0.16)
+			var red_mat := StandardMaterial3D.new()
+			red_mat.albedo_color = Color(0.85, 0.08, 0.06)
+			red_mat.emission_enabled = true
+			red_mat.emission = Color(0.85, 0.05, 0.03)
+			red.material_override = red_mat
+			pole.add_child(red)
+
 func _create_traffic() -> void:
 	var routes := [
 		[Vector3(10, 0.55, 49.1), Vector3(185, 0.55, 49.1)],
 		[Vector3(185, 0.55, 50.9), Vector3(10, 0.55, 50.9)],
 		[Vector3(48, 0.55, 74.1), Vector3(156, 0.55, 74.1)],
-		[Vector3(156, 0.55, 75.9), Vector3(48, 0.55, 75.9)]
+		[Vector3(156, 0.55, 75.9), Vector3(48, 0.55, 75.9)],
+		[Vector3(119.1, 0.55, 8), Vector3(119.1, 0.55, 92)],
+		[Vector3(120.9, 0.55, 92), Vector3(120.9, 0.55, 8)]
 	]
 	var paint_colors := [
 		Color(0.72, 0.16, 0.12), Color(0.12, 0.28, 0.68),
@@ -197,6 +241,8 @@ func _create_traffic() -> void:
 		traffic_car.set("route_points", PackedVector3Array(routes[i]))
 		traffic_car.set("cruise_speed", 5.0 + float(i % 3) * 0.8)
 		traffic_car.set("start_offset", float(i) / float(routes.size()))
+		traffic_car.set("intersection_position", Vector3(120, 0.55, 50) if i < 4 else Vector3(120, 0.55, 50))
+		traffic_car.set("signal_controller", get_node("MetroTrafficSignal"))
 		var body_mesh := BoxMesh.new()
 		body_mesh.size = Vector3(1.45, 0.65, 2.8)
 		var body := MeshInstance3D.new()
