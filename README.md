@@ -33,3 +33,6 @@ The planned world envelope is 20,000 m east-west by 10,000 m north-south. The pr
 - Mobile buttons are created at runtime when the Android feature flag is active.
 
 This is a basic arcade handling prototype. It is not realistic vehicle simulation and has not yet been run in Godot or tested on an Android device.
+
+- A Metro Garage trigger supports basic vehicle repair and paint cycling.
+- Enter the marked garage area with the car; on desktop press **1** to repair and **2** to cycle paint. Mobile displays garage action buttons.
