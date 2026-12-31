@@ -81,6 +81,11 @@ func _create_road_markings() -> void:
 	for x in [116.5, 123.5]:
 		for z in range(46, 55, 2):
 			_add_marking(Vector3(x, 0.215, float(z)), Vector3(0.55, 0.025, 0.85), paint)
+	# Stop bars sit before each zebra crossing on the four vehicle approaches.
+	_add_marking(Vector3(115.7, 0.22, 49.1), Vector3(0.14, 0.03, 2.35), paint)
+	_add_marking(Vector3(124.3, 0.22, 50.9), Vector3(0.14, 0.03, 2.35), paint)
+	_add_marking(Vector3(119.1, 0.22, 45.7), Vector3(2.1, 0.03, 0.14), paint)
+	_add_marking(Vector3(120.9, 0.22, 54.3), Vector3(2.1, 0.03, 0.14), paint)
 
 func _add_marking(location: Vector3, dimensions: Vector3, material: Material) -> void:
 	var marking := MeshInstance3D.new()
