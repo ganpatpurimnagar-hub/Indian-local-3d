@@ -32,5 +32,28 @@ jobs:
       - name: Repeat import and parse project
         run: godot --headless --editor --path . --quit
 
-      - name: Launch main scene headlessly
-        run: godot --headless --path . --quit-after 5
+      - name: Launch main scene with strict error gate
+        shell: bash
+        run: |
+          set -uo pipefail
+          log_file="$(mktemp)"
+          set +e
+          godot --headless --path . --quit-after 5 >"$log_file" 2>&1
+          godot_exit=$?
+          set -e
+          cat "$log_file"
+
+          script_error_count="$(grep -Eic 'SCRIPT ERROR|Parse Error' "$log_file" || true)"
+          null_mesh_warning_count="$(grep -Fc 'ERROR: Parameter "m" is null. at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)' "$log_file" || true)"
+          unexpected_error_count="$(grep -F 'ERROR:' "$log_file" | grep -Fv 'ERROR: Parameter "m" is null. at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)' | wc -l | tr -d ' ')"
+
+          echo "GODOT_EXIT_CODE=$godot_exit"
+          echo "SCRIPT_OR_PARSE_ERROR_COUNT=$script_error_count"
+          echo "NULL_MESH_ALLOWLIST_WARNING_COUNT=$null_mesh_warning_count"
+          echo "UNEXPECTED_ERROR_COUNT=$unexpected_error_count"
+
+          if [ "$godot_exit" -ne 0 ] || [ "$script_error_count" -ne 0 ] || [ "$unexpected_error_count" -ne 0 ]; then
+            echo "Strict Godot error gate failed."
+            exit 1
+          fi
+          echo "Strict Godot error gate passed; exact dummy-renderer null-mesh line remains non-blocking and counted."
