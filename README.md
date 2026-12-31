@@ -15,6 +15,13 @@ A native 3D Android open-world prototype built with Godot 4.x.
 - This is a configuration refactor only; it does not add terrain streaming or change the current blockout geometry.
 - Godot editor/runtime validation has not yet been run for this branch.
 
+## World chunk streaming foundation
+- Added `scripts/world_chunk_manager.gd` and integrated it into the main world scene.
+- The manager tracks the player, creates region-coloured surface chunks in a configurable nearby radius, and unloads chunks outside a larger radius.
+- Chunk creation is de-duplicated by grid coordinate; edge chunks are clipped to the configured 200 x 100 prototype world bounds.
+- The existing shared ground remains responsible for floor collision. This first streaming milestone streams region surface visuals only; buildings, traffic, NPCs and other world objects are not yet chunk-streamed.
+- Godot parser, editor and Android runtime verification are still pending.
+
 ## Open the project
 1. Install Godot 4.x (the project is configured for Godot 4.3 compatibility).
 2. Import this folder by selecting its `project.godot`.
