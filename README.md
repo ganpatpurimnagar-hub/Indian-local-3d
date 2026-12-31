@@ -73,3 +73,9 @@ This is a basic arcade handling prototype. It is not realistic vehicle simulatio
 - Two crossing pedestrians wait at the curb and cross only during the pedestrian phase.
 - Traffic cars check for a same-lane vehicle ahead and pause to reduce prototype vehicle overlap.
 - This is basic waypoint-based behaviour, not a full traffic simulation. Collision-aware path planning, safe stopping distances and signal timing still need Godot runtime testing.
+
+
+## Junction braking and startup-order fix
+- Traffic cars now decelerate progressively when approaching a red signal and accelerate back toward cruise speed when allowed.
+- The traffic signal controller is created before signal-dependent crossing pedestrians, avoiding a missing-node lookup during world setup.
+- Vehicle spacing remains a basic proximity check; it is not a full physics-based braking or intersection reservation system.
