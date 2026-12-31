@@ -206,6 +206,39 @@ func _create_pedestrians() -> void:
 		pedestrian.position = routes[i][0]
 		add_child(pedestrian)
 
+	# Two signal-controlled pedestrians crossing the Metro junction.
+	var crossing_routes := [
+		PackedVector3Array([Vector3(120.0, 0.0, 45.4), Vector3(120.0, 0.0, 54.6)]),
+		PackedVector3Array([Vector3(115.4, 0.0, 50.0), Vector3(124.6, 0.0, 50.0)])
+	]
+	for i in range(crossing_routes.size()):
+		var crosser := CharacterBody3D.new()
+		crosser.name = "CrossingPedestrian_%02d" % i
+		crosser.set_script(load("res://scripts/pedestrian.gd"))
+		crosser.set("patrol_points", crossing_routes[i])
+		crosser.set("walk_speed", 1.25)
+		crosser.set("wait_for_crossing_signal", true)
+		crosser.set("crossing_controller", get_node("MetroTrafficSignal"))
+		var collision := CollisionShape3D.new()
+		var capsule := CapsuleShape3D.new()
+		capsule.radius = 0.28
+		capsule.height = 1.5
+		collision.shape = capsule
+		collision.position.y = 0.75
+		crosser.add_child(collision)
+		var visual := MeshInstance3D.new()
+		var mesh := CapsuleMesh.new()
+		mesh.radius = 0.28
+		mesh.height = 1.5
+		visual.mesh = mesh
+		visual.position.y = 0.75
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color(0.22, 0.48, 0.72) if i == 0 else Color(0.72, 0.42, 0.18)
+		visual.material_override = material
+		crosser.add_child(visual)
+		crosser.position = crossing_routes[i][0]
+		add_child(crosser)
+
 
 func _create_traffic_signals() -> void:
 	var signal_controller := Node3D.new()
