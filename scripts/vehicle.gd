@@ -124,3 +124,26 @@ func _add_button(caption: String, action_name: String, offset: Vector2, right_si
 	button.button_down.connect(func() -> void: Input.action_press(action_name))
 	button.button_up.connect(func() -> void: Input.action_release(action_name))
 	touch_layer.add_child(button)
+
+func repair_vehicle() -> void:
+	speed = 0.0
+	velocity = Vector3.ZERO
+	global_position.y = maxf(global_position.y, 0.0)
+
+func cycle_paint() -> void:
+	var colors := [
+		Color(0.12, 0.32, 0.68),
+		Color(0.72, 0.12, 0.10),
+		Color(0.12, 0.48, 0.28),
+		Color(0.72, 0.68, 0.55),
+		Color(0.10, 0.11, 0.13)
+	]
+	var current := int(get_meta("paint_index", 0))
+	current = (current + 1) % colors.size()
+	set_meta("paint_index", current)
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = colors[current]
+	paint.metallic = 0.55
+	paint.roughness = 0.32
+	$Body.material_override = paint
+	$Roof.material_override = paint
