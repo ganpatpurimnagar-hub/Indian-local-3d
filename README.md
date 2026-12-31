@@ -60,6 +60,7 @@ This is a basic arcade handling prototype. It is not realistic vehicle simulatio
 
 ## Pedestrian crossing and signal visuals
 - Added painted crosswalk stripes at the Metro intersection.
+- Added painted stop bars before the four central Metro junction crosswalk approaches.
 - Added red/green signal lamp indicators tied to the timed traffic phases.
 - Crosswalks are visual markings only; pedestrian crossing permissions and vehicle collision yielding are not implemented yet.
 - The junction still needs in-engine visual and behaviour testing.
