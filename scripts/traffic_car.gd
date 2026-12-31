@@ -42,7 +42,7 @@ func _physics_process(delta: float) -> void:
 		if not signal_controller.can_pass(direction):
 			waiting_at_signal = true
 			# Progressive approach speed; stop before entering the junction.
-			target_speed = cruise_speed * clampf((distance_to_intersection - 1.8) / 7.2, 0.0, 1.0)
+			target_speed = cruise_speed * clampf((distance_to_intersection - 3.0) / 6.0, 0.0, 1.0)
 	waiting_for_vehicle = _has_vehicle_ahead(direction)
 	if waiting_for_vehicle:
 		target_speed = minf(target_speed, 0.0)
