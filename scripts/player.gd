@@ -12,7 +12,10 @@ var camera_pitch: float = -0.18
 
 func _ready() -> void:
 	_ensure_input_actions()
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if OS.has_feature("mobile"):
+		_create_touch_controls()
+	else:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _ensure_input_actions() -> void:
 	_add_key_action("move_forward", KEY_W)
@@ -31,14 +34,47 @@ func _add_key_action(action_name: String, key: Key) -> void:
 		InputMap.action_add_event(action_name, key_event)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed:
+	if event is InputEventMouseButton and event.pressed and not OS.has_feature("mobile"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		rotate_y(-event.relative.x * mouse_sensitivity)
-		camera_pitch = clampf(camera_pitch - event.relative.y * mouse_sensitivity, -0.9, 0.45)
-		camera_pivot.rotation.x = camera_pitch
+		_rotate_camera(event.relative)
+	elif event is InputEventScreenDrag:
+		if event.position.x > get_viewport().get_visible_rect().size.x * 0.38:
+			_rotate_camera(event.relative)
+
+func _rotate_camera(relative_motion: Vector2) -> void:
+	rotate_y(-relative_motion.x * mouse_sensitivity)
+	camera_pitch = clampf(camera_pitch - relative_motion.y * mouse_sensitivity, -0.9, 0.45)
+	camera_pivot.rotation.x = camera_pitch
+
+func _create_touch_controls() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "TouchControls"
+	get_tree().current_scene.add_child(layer)
+
+	_add_touch_button(layer, "↑", "move_forward", Vector2(104, -190), false)
+	_add_touch_button(layer, "↓", "move_back", Vector2(104, -86), false)
+	_add_touch_button(layer, "←", "move_left", Vector2(20, -138), false)
+	_add_touch_button(layer, "→", "move_right", Vector2(188, -138), false)
+	_add_touch_button(layer, "JUMP", "jump", Vector2(-112, -190), true)
+	_add_touch_button(layer, "RUN", "sprint", Vector2(-112, -104), true)
+
+func _add_touch_button(layer: CanvasLayer, caption: String, action_name: String, offset: Vector2, right_side: bool) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = Vector2(76, 68)
+	button.modulate = Color(1, 1, 1, 0.78)
+	if right_side:
+		button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		button.position = offset
+	else:
+		button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+		button.position = Vector2(offset.x, offset.y)
+	button.button_down.connect(func() -> void: Input.action_press(action_name))
+	button.button_up.connect(func() -> void: Input.action_release(action_name))
+	layer.add_child(button)
 
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
