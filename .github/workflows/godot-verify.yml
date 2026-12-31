@@ -29,5 +29,8 @@ jobs:
       - name: Import and parse project
         run: godot --headless --editor --path . --quit
 
+      - name: Repeat import and parse project
+        run: godot --headless --editor --path . --quit
+
       - name: Launch main scene headlessly
         run: godot --headless --path . --quit-after 5
