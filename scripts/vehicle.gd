@@ -58,6 +58,8 @@ func exit_vehicle() -> void:
 	old_driver.get_node("CollisionShape3D").set_deferred("disabled", false)
 	old_driver.get_node("CameraPivot/SpringArm3D/Camera3D").current = true
 	old_driver.set_physics_process(true)
+	if old_driver.has_method("set_controls_visible"):
+		old_driver.set_controls_visible(true)
 	if touch_layer:
 		touch_layer.queue_free()
 		touch_layer = null
