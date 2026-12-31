@@ -25,7 +25,7 @@ func _ensure_input_actions() -> void:
 	_add_key_action("jump", KEY_SPACE)
 	_add_key_action("sprint", KEY_SHIFT)
 
-func _add_key_action(action_name: String, key: Key) -> void:
+func _add_key_action(action_name: String, key: int) -> void:
 	if not InputMap.has_action(action_name):
 		InputMap.add_action(action_name)
 	var key_event := InputEventKey.new()
@@ -57,7 +57,7 @@ func _create_touch_controls() -> void:
 	_add_touch_button(layer, "↑", "move_forward", Vector2(104, -190), false)
 	_add_touch_button(layer, "↓", "move_back", Vector2(104, -86), false)
 	_add_touch_button(layer, "←", "move_left", Vector2(20, -138), false)
-	_add_touch_button(layer, "→", "move_right", Vector2(188, -138), false)
+	_add_touch_button(layer, "→", "move_right", Vector2(164, -138), false)
 	_add_touch_button(layer, "JUMP", "jump", Vector2(-112, -190), true)
 	_add_touch_button(layer, "RUN", "sprint", Vector2(-112, -104), true)
 
