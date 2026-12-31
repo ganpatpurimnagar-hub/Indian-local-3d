@@ -241,10 +241,17 @@ func _create_pedestrians() -> void:
 
 
 func _create_traffic_signals() -> void:
-	var signal_controller := Node3D.new()
-	signal_controller.name = "MetroTrafficSignal"
-	signal_controller.set_script(load("res://scripts/traffic_signal.gd"))
-	add_child(signal_controller)
+	var metro_signal := Node3D.new()
+	metro_signal.name = "MetroTrafficSignal"
+	metro_signal.set_script(load("res://scripts/traffic_signal.gd"))
+	metro_signal.set("intersection_center", Vector3(120.0, 0.0, 50.0))
+	add_child(metro_signal)
+
+	var north_corridor_signal := Node3D.new()
+	north_corridor_signal.name = "NorthCorridorTrafficSignal"
+	north_corridor_signal.set_script(load("res://scripts/traffic_signal.gd"))
+	north_corridor_signal.set("intersection_center", Vector3(120.0, 0.0, 75.0))
+	add_child(north_corridor_signal)
 
 
 func _create_traffic() -> void:
@@ -270,8 +277,9 @@ func _create_traffic() -> void:
 		traffic_car.set("route_points", PackedVector3Array(routes[i]))
 		traffic_car.set("cruise_speed", 5.0 + float(i % 3) * 0.8)
 		traffic_car.set("start_offset", float(i) / float(routes.size()))
-		traffic_car.set("intersection_position", Vector3(120, 0.55, 75) if i == 2 or i == 3 else Vector3(120, 0.55, 50))
-		traffic_car.set("signal_controller", get_node("MetroTrafficSignal"))
+		var uses_north_signal := i == 2 or i == 3
+		traffic_car.set("intersection_position", Vector3(120, 0.55, 75) if uses_north_signal else Vector3(120, 0.55, 50))
+		traffic_car.set("signal_controller", get_node("NorthCorridorTrafficSignal") if uses_north_signal else get_node("MetroTrafficSignal"))
 		var body_mesh := BoxMesh.new()
 		body_mesh.size = Vector3(1.45, 0.65, 2.8)
 		var body := MeshInstance3D.new()
