@@ -45,9 +45,10 @@ jobs:
 
           script_error_count="$(grep -Eic 'SCRIPT ERROR|Parse Error' "$log_file" || true)"
           error_counts="$(awk '
-            /^ERROR: Parameter "m" is null\\.$/ {
+            $0 == "ERROR: Parameter \"m\" is null." {
               if (getline next_line) {
-                if (next_line ~ /^[[:space:]]*at: mesh_get_surface_count \\(servers\\/rendering\\/dummy\\/storage\\/mesh_storage\\.h:120\\)$/) {
+                sub(/^[[:space:]]+/, "", next_line)
+                if (next_line == "at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)") {
                   null_mesh++
                 } else {
                   unexpected++
@@ -59,7 +60,7 @@ jobs:
               next
             }
             /ERROR:/ { unexpected++ }
-            END { printf "%d %d\\n", null_mesh, unexpected }
+            END { print null_mesh+0, unexpected+0 }
           ' "$log_file")"
           read -r null_mesh_warning_count unexpected_error_count <<< "$error_counts"
 
