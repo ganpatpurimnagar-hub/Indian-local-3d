@@ -20,6 +20,7 @@ func _ready() -> void:
 	_create_landmarks()
 	_create_metro_blocks()
 	_create_pedestrians()
+	_create_traffic()
 	_create_sun()
 
 func _create_ground() -> void:
@@ -175,3 +176,48 @@ func _create_pedestrians() -> void:
 		pedestrian.add_child(body_mesh)
 		pedestrian.position = routes[i][0]
 		add_child(pedestrian)
+
+
+func _create_traffic() -> void:
+	var routes := [
+		[Vector3(10, 0.55, 49.1), Vector3(185, 0.55, 49.1)],
+		[Vector3(185, 0.55, 50.9), Vector3(10, 0.55, 50.9)],
+		[Vector3(120.9, 0.55, 8), Vector3(120.9, 0.55, 92)],
+		[Vector3(119.1, 0.55, 92), Vector3(119.1, 0.55, 8)],
+		[Vector3(48, 0.55, 74.1), Vector3(156, 0.55, 74.1)],
+		[Vector3(156, 0.55, 75.9), Vector3(48, 0.55, 75.9)]
+	]
+	var paint_colors := [
+		Color(0.72, 0.16, 0.12), Color(0.12, 0.28, 0.68),
+		Color(0.76, 0.72, 0.60), Color(0.14, 0.16, 0.18),
+		Color(0.18, 0.48, 0.28), Color(0.68, 0.62, 0.18)
+	]
+	for i in range(routes.size()):
+		var traffic_car := Node3D.new()
+		traffic_car.name = "TrafficCar_%02d" % i
+		traffic_car.set_script(load("res://scripts/traffic_car.gd"))
+		traffic_car.set("route_points", PackedVector3Array(routes[i]))
+		traffic_car.set("cruise_speed", 5.0 + float(i % 3) * 0.8)
+		traffic_car.set("start_offset", float(i) / float(routes.size()))
+		var body_mesh := BoxMesh.new()
+		body_mesh.size = Vector3(1.45, 0.65, 2.8)
+		var body := MeshInstance3D.new()
+		body.name = "Body"
+		body.mesh = body_mesh
+		var body_material := StandardMaterial3D.new()
+		body_material.albedo_color = paint_colors[i]
+		body_material.metallic = 0.25
+		body_material.roughness = 0.48
+		body.material_override = body_material
+		traffic_car.add_child(body)
+		var cabin_mesh := BoxMesh.new()
+		cabin_mesh.size = Vector3(1.15, 0.48, 1.35)
+		var cabin := MeshInstance3D.new()
+		cabin.mesh = cabin_mesh
+		cabin.position = Vector3(0, 0.53, -0.12)
+		var glass := StandardMaterial3D.new()
+		glass.albedo_color = Color(0.12, 0.20, 0.25)
+		glass.metallic = 0.35
+		cabin.material_override = glass
+		traffic_car.add_child(cabin)
+		add_child(traffic_car)
