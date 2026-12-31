@@ -121,7 +121,7 @@ func _find_safe_exit_position(character: CharacterBody3D, collision_node: Collis
 		-right * 4.0
 	]
 	for offset in offsets:
-		var candidate := global_position + offset + Vector3.UP * 0.15
+		var candidate: Vector3 = global_position + offset + Vector3.UP * 0.15
 		if _is_exit_position_clear(character, collision_node, exit_shape, candidate):
 			return candidate
 	return Vector3.INF
