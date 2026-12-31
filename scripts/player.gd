@@ -94,3 +94,7 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, speed * 7.0 * delta)
 
 	move_and_slide()
+
+func set_controls_visible(is_visible: bool) -> void:
+	if touch_layer:
+		touch_layer.visible = is_visible
