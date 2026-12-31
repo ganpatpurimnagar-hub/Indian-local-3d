@@ -8,6 +8,22 @@ A native 3D Android open-world prototype built with Godot 4.x.
 - Third-person player movement and camera.
 - Low-cost Compatibility renderer configuration.
 
+## World region configuration milestone
+- Extracted the seven region definitions into a reusable `WorldRegionConfig` Resource script.
+- Each region now has a stable ID, display name, centre, dimensions and display colour.
+- Region setup validates required fields and skips duplicate IDs before creating the existing blockout visuals.
+- This is a configuration refactor only; it does not add terrain streaming or change the current blockout geometry.
+- Godot editor/runtime validation has not yet been run for this branch.
+
+## World chunk streaming foundation
+- Added `scripts/world_chunk_manager.gd` and integrated it into the main world scene.
+- The manager tracks the player, creates region-coloured surface chunks in a configurable nearby radius, and unloads chunks outside a larger radius.
+- Chunk creation is de-duplicated by grid coordinate; edge chunks are clipped to the configured 200 x 100 prototype world bounds.
+- The existing shared ground remains responsible for floor collision. This first streaming milestone streams region surface visuals only; buildings, traffic, NPCs and other world objects are not yet chunk-streamed.
+- Godot parser, editor and Android runtime verification are still pending.
+- Streamed chunk surfaces now use a deterministic low-amplitude noise field and subdivided meshes for subtle natural ground variation; per-vertex region colours let region boundaries appear within a chunk instead of assigning one colour to the whole tile.
+- Terrain variation is visual-only in this milestone: the shared mainland collision floor remains flat, and roads/buildings/NPCs are not yet height-conformed or streamed.
+
 ## Open the project
 1. Install Godot 4.x (the project is configured for Godot 4.3 compatibility).
 2. Import this folder by selecting its `project.godot`.
@@ -100,3 +116,10 @@ This is a basic arcade handling prototype. It is not realistic vehicle simulatio
 - Assigned the two north-corridor traffic loops to that controller instead of incorrectly sharing the central Metro signal.
 - Increased the red-light stopping radius so the car body is less likely to intrude into the junction while waiting.
 - Both junctions currently share the same phase timing; independent phase offsets and runtime traffic testing remain future work.
+
+## World chunk streaming hardening
+- Chunk meshes are clipped to the configured mainland bounds, including partial edge chunks.
+- Overlapping region definitions now resolve to the smallest containing region, so specific districts such as Old City take priority over larger surrounding regions.
+- Region surface materials are cached and reused instead of allocating a new material for every chunk.
+- The chunk manager exposes `refresh_now()`, `is_position_loaded(world_position)`, `get_loaded_chunk_count()` and `get_loaded_chunk_keys()` for future world systems and diagnostics.
+- These chunks currently stream lightweight coloured surface tiles only. Buildings, NPCs, traffic, props and terrain detail are not streamed by this manager yet. Godot runtime and Android performance testing are still required.

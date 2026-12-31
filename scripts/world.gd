@@ -2,20 +2,40 @@ extends Node3D
 
 const WORLD_WIDTH := 200.0
 const WORLD_DEPTH := 100.0
+const WorldRegionConfig = preload("res://scripts/world_region_config.gd")
 
-var region_data := [
-	{"name":"Mountain Region","center":Vector2(30, 82),"size":Vector2(60, 36),"color":Color(0.30,0.39,0.42)},
-	{"name":"Village Region","center":Vector2(62, 62),"size":Vector2(66, 34),"color":Color(0.35,0.43,0.29)},
-	{"name":"Desert Region","center":Vector2(160, 76),"size":Vector2(78, 48),"color":Color(0.62,0.48,0.29)},
-	{"name":"Metro City","center":Vector2(122, 49),"size":Vector2(54, 38),"color":Color(0.29,0.36,0.43)},
-	{"name":"Old City","center":Vector2(91, 49),"size":Vector2(30, 25),"color":Color(0.49,0.38,0.29)},
-	{"name":"Industrial Zone","center":Vector2(157, 27),"size":Vector2(42, 30),"color":Color(0.39,0.40,0.39)},
-	{"name":"Coastal Region","center":Vector2(122, 9),"size":Vector2(70, 18),"color":Color(0.24,0.43,0.47)}
-]
+var region_data: Array[WorldRegionConfig] = []
+
+func _configure_regions() -> void:
+	region_data.clear()
+	_add_region(&"mountain", "Mountain Region", Vector2(30, 82), Vector2(60, 36), Color(0.30, 0.39, 0.42))
+	_add_region(&"village", "Village Region", Vector2(62, 62), Vector2(66, 34), Color(0.35, 0.43, 0.29))
+	_add_region(&"desert", "Desert Region", Vector2(160, 76), Vector2(78, 48), Color(0.62, 0.48, 0.29))
+	_add_region(&"metro", "Metro City", Vector2(122, 49), Vector2(54, 38), Color(0.29, 0.36, 0.43))
+	_add_region(&"old_city", "Old City", Vector2(91, 49), Vector2(30, 25), Color(0.49, 0.38, 0.29))
+	_add_region(&"industrial", "Industrial Zone", Vector2(157, 27), Vector2(42, 30), Color(0.39, 0.40, 0.39))
+	_add_region(&"coastal", "Coastal Region", Vector2(122, 9), Vector2(70, 18), Color(0.24, 0.43, 0.47))
+
+func _add_region(region_id: StringName, region_name: String, center: Vector2, dimensions: Vector2, tint: Color) -> void:
+	var config := WorldRegionConfig.new()
+	config.region_id = region_id
+	config.region_name = region_name
+	config.center = center
+	config.dimensions = dimensions
+	config.display_color = tint
+	if not config.is_valid():
+		push_warning("Skipping invalid world region configuration: %s" % region_id)
+		return
+	for existing in region_data:
+		if existing.region_id == region_id:
+			push_warning("Skipping duplicate world region ID: %s" % region_id)
+			return
+	region_data.append(config)
 
 func _ready() -> void:
+	_configure_regions()
 	_create_ground()
-	_create_regions()
+	_create_chunk_manager()
 	_create_roads()
 	_create_road_markings()
 	_create_landmarks()
@@ -24,6 +44,15 @@ func _ready() -> void:
 	_create_pedestrians()
 	_create_traffic()
 	_create_sun()
+
+func _create_chunk_manager() -> void:
+	var chunk_manager := Node3D.new()
+	chunk_manager.name = "WorldChunkManager"
+	chunk_manager.set_script(load("res://scripts/world_chunk_manager.gd"))
+	chunk_manager.set("region_configs", region_data)
+	chunk_manager.set("world_width", WORLD_WIDTH)
+	chunk_manager.set("world_depth", WORLD_DEPTH)
+	add_child(chunk_manager)
 
 func _create_ground() -> void:
 	var body := StaticBody3D.new()
@@ -48,13 +77,13 @@ func _create_ground() -> void:
 func _create_regions() -> void:
 	for data in region_data:
 		var region := MeshInstance3D.new()
-		region.name = str(data.name).replace(" ", "")
+		region.name = str(data.region_name).replace(" ", "")
 		var mesh := BoxMesh.new()
-		mesh.size = Vector3(data.size.x, 0.12, data.size.y)
+		mesh.size = Vector3(data.dimensions.x, 0.12, data.dimensions.y)
 		region.mesh = mesh
 		region.position = Vector3(data.center.x, 0.02, data.center.y)
 		var mat := StandardMaterial3D.new()
-		mat.albedo_color = data.color
+		mat.albedo_color = data.display_color
 		mat.roughness = 1.0
 		region.material_override = mat
 		add_child(region)
