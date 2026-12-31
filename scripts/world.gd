@@ -18,6 +18,8 @@ func _ready() -> void:
 	_create_regions()
 	_create_roads()
 	_create_landmarks()
+	_create_metro_blocks()
+	_create_pedestrians()
 	_create_sun()
 
 func _create_ground() -> void:
@@ -102,3 +104,65 @@ func _create_sun() -> void:
 	sun.rotation_degrees = Vector3(-48, -32, 0)
 	sun.light_energy = 1.1
 	add_child(sun)
+
+
+func _create_metro_blocks() -> void:
+	var building_colors := [
+		Color(0.42, 0.48, 0.53),
+		Color(0.55, 0.52, 0.46),
+		Color(0.35, 0.42, 0.48),
+		Color(0.62, 0.59, 0.52)
+	]
+	var block_positions := [
+		Vector2(108, 39), Vector2(114, 39), Vector2(127, 39), Vector2(134, 39),
+		Vector2(108, 44), Vector2(114, 44), Vector2(127, 44), Vector2(134, 44),
+		Vector2(108, 56), Vector2(114, 56), Vector2(127, 56), Vector2(134, 56),
+		Vector2(108, 62), Vector2(114, 62), Vector2(127, 62), Vector2(134, 62)
+	]
+	for i in range(block_positions.size()):
+		var footprint := Vector2(3.8, 3.6)
+		var height := 3.5 + float((i * 7) % 5) * 1.15
+		var building := MeshInstance3D.new()
+		building.name = "MetroBuilding_%02d" % i
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(footprint.x, height, footprint.y)
+		building.mesh = mesh
+		building.position = Vector3(block_positions[i].x, height * 0.5, block_positions[i].y)
+		var material := StandardMaterial3D.new()
+		material.albedo_color = building_colors[i % building_colors.size()]
+		material.roughness = 0.82
+		building.material_override = material
+		add_child(building)
+
+func _create_pedestrians() -> void:
+	var routes := [
+		[Vector3(111, 0, 47), Vector3(116, 0, 47), Vector3(116, 0, 53), Vector3(111, 0, 53)],
+		[Vector3(126, 0, 46), Vector3(132, 0, 46), Vector3(132, 0, 54), Vector3(126, 0, 54)],
+		[Vector3(104, 0, 57), Vector3(110, 0, 57), Vector3(110, 0, 61), Vector3(104, 0, 61)],
+		[Vector3(136, 0, 55), Vector3(140, 0, 55), Vector3(140, 0, 60), Vector3(136, 0, 60)]
+	]
+	for i in range(routes.size()):
+		var pedestrian := CharacterBody3D.new()
+		pedestrian.name = "Pedestrian_%02d" % i
+		pedestrian.set_script(load("res://scripts/pedestrian.gd"))
+		pedestrian.set("patrol_points", PackedVector3Array(routes[i]))
+		pedestrian.set("walk_speed", 1.4 + float(i % 2) * 0.25)
+		var collision := CollisionShape3D.new()
+		var capsule := CapsuleShape3D.new()
+		capsule.radius = 0.28
+		capsule.height = 1.5
+		collision.shape = capsule
+		collision.position.y = 0.75
+		pedestrian.add_child(collision)
+		var body_mesh := MeshInstance3D.new()
+		var capsule_mesh := CapsuleMesh.new()
+		capsule_mesh.radius = 0.28
+		capsule_mesh.height = 1.5
+		body_mesh.mesh = capsule_mesh
+		body_mesh.position.y = 0.75
+		var body_material := StandardMaterial3D.new()
+		body_material.albedo_color = Color(0.72, 0.48 + float(i) * 0.06, 0.30)
+		body_mesh.material_override = body_material
+		pedestrian.add_child(body_mesh)
+		pedestrian.position = routes[i][0]
+		add_child(pedestrian)
