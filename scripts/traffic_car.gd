@@ -14,19 +14,65 @@ var current_speed := 0.0
 var waiting_at_signal := false
 var waiting_for_vehicle := false
 var intersection_committed := false
+var baked_points := PackedVector3Array()
+var baked_cumulative := PackedFloat32Array()
 
 func _ready() -> void:
 	add_to_group("traffic")
-	if route_points.size() < 2:
+	if route_points.size() < 3:
 		set_physics_process(false)
 		return
-	for i in range(route_points.size()):
-		var next_index := (i + 1) % route_points.size()
-		route_length += route_points[i].distance_to(route_points[next_index])
+	_build_route_cache()
+	if route_length <= 0.01:
+		set_physics_process(false)
+		return
 	travelled = route_length * start_offset
 	current_speed = cruise_speed
 	_place_on_route()
 
+func _build_route_cache() -> void:
+	baked_points.clear()
+	baked_cumulative.clear()
+	route_length = 0.0
+	const subdivisions := 8
+	for i in range(route_points.size()):
+		var p0 := route_points[(i - 1 + route_points.size()) % route_points.size()]
+		var p1 := route_points[i]
+		var p2 := route_points[(i + 1) % route_points.size()]
+		var p3 := route_points[(i + 2) % route_points.size()]
+		for step in range(subdivisions):
+			var t := float(step) / float(subdivisions)
+			baked_points.append(_catmull_rom(p0, p1, p2, p3, t))
+	if baked_points.size() < 2:
+		return
+	baked_cumulative.append(0.0)
+	for i in range(baked_points.size()):
+		var next_index := (i + 1) % baked_points.size()
+		route_length += baked_points[i].distance_to(baked_points[next_index])
+		baked_cumulative.append(route_length)
+
+func _catmull_rom(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, t: float) -> Vector3:
+	var t2 := t * t
+	var t3 := t2 * t
+	return 0.5 * (
+		(2.0 * p1)
+		+ (-p0 + p2) * t
+		+ (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2
+		+ (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3
+	)
+
+func _sample_route(distance: float) -> Vector3:
+	if baked_points.is_empty():
+		return global_position
+	var wrapped := fposmod(distance, route_length)
+	for i in range(baked_points.size()):
+		var segment_end := baked_cumulative[i + 1]
+		if wrapped <= segment_end or i == baked_points.size() - 1:
+			var segment_start := baked_cumulative[i]
+			var segment_length := segment_end - segment_start
+			var weight := 0.0 if segment_length <= 0.0001 else clampf((wrapped - segment_start) / segment_length, 0.0, 1.0)
+			return baked_points[i].lerp(baked_points[(i + 1) % baked_points.size()], weight)
+	return baked_points[0]
 func _physics_process(delta: float) -> void:
 	if route_length <= 0.0:
 		return
@@ -65,29 +111,13 @@ func _has_vehicle_ahead(direction: Vector3) -> bool:
 	return false
 
 func _current_direction() -> Vector3:
-	var remaining := travelled
-	for i in range(route_points.size()):
-		var next_index := (i + 1) % route_points.size()
-		var a := route_points[i]
-		var b := route_points[next_index]
-		var length := a.distance_to(b)
-		if remaining <= length or i == route_points.size() - 1:
-			return (b - a).normalized()
-		remaining -= length
-	return Vector3.RIGHT
+	var behind := _sample_route(travelled - 0.6)
+	var ahead := _sample_route(travelled + 0.6)
+	var tangent := ahead - behind
+	return tangent.normalized() if tangent.length_squared() > 0.001 else Vector3.RIGHT
 
 func _place_on_route() -> void:
-	var remaining := travelled
-	for i in range(route_points.size()):
-		var next_index := (i + 1) % route_points.size()
-		var from_point := route_points[i]
-		var to_point := route_points[next_index]
-		var segment_length := from_point.distance_to(to_point)
-		if remaining <= segment_length or i == route_points.size() - 1:
-			var weight := 0.0 if segment_length <= 0.001 else clampf(remaining / segment_length, 0.0, 1.0)
-			global_position = from_point.lerp(to_point, weight)
-			var direction := to_point - from_point
-			if direction.length_squared() > 0.001:
-				look_at(global_position + direction.normalized(), Vector3.UP)
-			return
-		remaining -= segment_length
+	global_position = _sample_route(travelled)
+	var direction := _sample_route(travelled + 0.8) - global_position
+	if direction.length_squared() > 0.001:
+		look_at(global_position + direction.normalized(), Vector3.UP)
