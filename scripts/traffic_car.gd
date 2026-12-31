@@ -13,6 +13,7 @@ var travelled := 0.0
 var current_speed := 0.0
 var waiting_at_signal := false
 var waiting_for_vehicle := false
+var intersection_committed := false
 
 func _ready() -> void:
 	add_to_group("traffic")
@@ -31,12 +32,16 @@ func _physics_process(delta: float) -> void:
 		return
 	var direction := _current_direction()
 	var distance_to_intersection := Vector2(global_position.x - intersection_position.x, global_position.z - intersection_position.z).length()
+	if distance_to_intersection > 11.0:
+		intersection_committed = false
+	if signal_controller != null and distance_to_intersection <= 6.0 and signal_controller.can_pass(direction):
+		intersection_committed = true
 	waiting_at_signal = false
 	var target_speed := cruise_speed
-	if signal_controller != null and distance_to_intersection < 9.0:
+	if signal_controller != null and distance_to_intersection < 9.0 and not intersection_committed:
 		if not signal_controller.can_pass(direction):
 			waiting_at_signal = true
-			# Reduce speed progressively before the stop line rather than freezing in place.
+			# Progressive approach speed; stop before entering the junction.
 			target_speed = cruise_speed * clampf((distance_to_intersection - 1.8) / 7.2, 0.0, 1.0)
 	waiting_for_vehicle = _has_vehicle_ahead(direction)
 	if waiting_for_vehicle:
