@@ -77,7 +77,7 @@ func _physics_process(delta: float) -> void:
 	if route_length <= 0.0:
 		return
 	var direction := _current_direction()
-	var distance_to_intersection := Vector2(global_position.x - intersection_position.x, global_position.z - intersection_position.z).length()
+	var distance_to_intersection := _distance_along_route_to_intersection()
 	if distance_to_intersection > 11.0:
 		intersection_committed = false
 	if signal_controller != null and distance_to_intersection <= 6.0 and signal_controller.can_pass(direction):
@@ -96,6 +96,20 @@ func _physics_process(delta: float) -> void:
 	current_speed = move_toward(current_speed, target_speed, rate * delta)
 	travelled = fposmod(travelled + current_speed * delta, route_length)
 	_place_on_route()
+
+func _distance_along_route_to_intersection() -> float:
+	if baked_points.is_empty() or route_length <= 0.0:
+		return INF
+	var nearest_route_distance := 0.0
+	var nearest_world_distance := INF
+	var intersection_xz := Vector2(intersection_position.x, intersection_position.z)
+	for i in range(baked_points.size()):
+		var point := baked_points[i]
+		var world_distance := Vector2(point.x, point.z).distance_squared_to(intersection_xz)
+		if world_distance < nearest_world_distance:
+			nearest_world_distance = world_distance
+			nearest_route_distance = baked_cumulative[i]
+	return fposmod(nearest_route_distance - travelled, route_length)
 
 func _vehicle_speed_limit(direction: Vector3) -> float:
 	var allowed_speed := cruise_speed
