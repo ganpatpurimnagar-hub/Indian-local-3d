@@ -8,6 +8,13 @@ A native 3D Android open-world prototype built with Godot 4.x.
 - Third-person player movement and camera.
 - Low-cost Compatibility renderer configuration.
 
+## World region configuration milestone
+- Extracted the seven region definitions into a reusable `WorldRegionConfig` Resource script.
+- Each region now has a stable ID, display name, centre, dimensions and display colour.
+- Region setup validates required fields and skips duplicate IDs before creating the existing blockout visuals.
+- This is a configuration refactor only; it does not add terrain streaming or change the current blockout geometry.
+- Godot editor/runtime validation has not yet been run for this branch.
+
 ## Open the project
 1. Install Godot 4.x (the project is configured for Godot 4.3 compatibility).
 2. Import this folder by selecting its `project.godot`.
