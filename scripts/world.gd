@@ -1,0 +1,104 @@
+extends Node3D
+
+const WORLD_WIDTH := 200.0
+const WORLD_DEPTH := 100.0
+
+var region_data := [
+	{"name":"Mountain Region","center":Vector2(30, 82),"size":Vector2(60, 36),"color":Color(0.30,0.39,0.42)},
+	{"name":"Village Region","center":Vector2(62, 62),"size":Vector2(66, 34),"color":Color(0.35,0.43,0.29)},
+	{"name":"Desert Region","center":Vector2(160, 76),"size":Vector2(78, 48),"color":Color(0.62,0.48,0.29)},
+	{"name":"Metro City","center":Vector2(122, 49),"size":Vector2(54, 38),"color":Color(0.29,0.36,0.43)},
+	{"name":"Old City","center":Vector2(91, 49),"size":Vector2(30, 25),"color":Color(0.49,0.38,0.29)},
+	{"name":"Industrial Zone","center":Vector2(157, 27),"size":Vector2(42, 30),"color":Color(0.39,0.40,0.39)},
+	{"name":"Coastal Region","center":Vector2(122, 9),"size":Vector2(70, 18),"color":Color(0.24,0.43,0.47)}
+]
+
+func _ready() -> void:
+	_create_ground()
+	_create_regions()
+	_create_roads()
+	_create_landmarks()
+	_create_sun()
+
+func _create_ground() -> void:
+	var body := StaticBody3D.new()
+	body.name = "MainlandGround"
+	add_child(body)
+	var mesh_instance := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(WORLD_WIDTH, 0.5, WORLD_DEPTH)
+	mesh_instance.mesh = box
+	mesh_instance.position = Vector3(WORLD_WIDTH * 0.5, -0.3, WORLD_DEPTH * 0.5)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.18, 0.25, 0.19)
+	mesh_instance.material_override = material
+	body.add_child(mesh_instance)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = box.size
+	collision.shape = shape
+	collision.position = mesh_instance.position
+	body.add_child(collision)
+
+func _create_regions() -> void:
+	for data in region_data:
+		var region := MeshInstance3D.new()
+		region.name = str(data.name).replace(" ", "")
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(data.size.x, 0.12, data.size.y)
+		region.mesh = mesh
+		region.position = Vector3(data.center.x, 0.02, data.center.y)
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = data.color
+		mat.roughness = 1.0
+		region.material_override = mat
+		add_child(region)
+
+func _create_roads() -> void:
+	_add_road(Vector3(5,0.12,50), Vector3(190,0.12,50), 3.0)
+	_add_road(Vector3(120,0.13,5), Vector3(120,0.13,95), 2.5)
+	_add_road(Vector3(45,0.13,78), Vector3(160,0.13,75), 1.5)
+	_add_road(Vector3(55,0.13,25), Vector3(165,0.13,25), 1.5)
+
+func _add_road(a: Vector3, b: Vector3, width: float) -> void:
+	var road := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	var distance := Vector2(b.x - a.x, b.z - a.z).length()
+	mesh.size = Vector3(width, 0.08, distance if absf(b.z-a.z) > absf(b.x-a.x) else width)
+	if absf(b.x-a.x) > absf(b.z-a.z):
+		mesh.size = Vector3(distance, 0.08, width)
+	road.mesh = mesh
+	road.position = (a+b)*0.5
+	road.rotation.y = -atan2(b.z-a.z, b.x-a.x) + PI*0.5
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.10,0.11,0.12)
+	road.material_override = mat
+	add_child(road)
+
+func _create_landmarks() -> void:
+	_add_landmark("Metro Tower", Vector3(122, 2, 52), Vector3(4, 4, 4), Color(0.55,0.67,0.74))
+	_add_landmark("Railway Station", Vector3(108, 1, 45), Vector3(7, 2, 4), Color(0.72,0.65,0.43))
+	_add_landmark("Historic Fort", Vector3(91, 1.5, 52), Vector3(5, 3, 5), Color(0.68,0.48,0.30))
+	_add_landmark("Village Square", Vector3(62, 1, 64), Vector3(4, 2, 4), Color(0.56,0.64,0.40))
+	_add_landmark("Desert Fort", Vector3(171, 1.5, 82), Vector3(6, 3, 5), Color(0.77,0.59,0.36))
+	_add_landmark("Freight Depot", Vector3(158, 1, 26), Vector3(7, 2, 5), Color(0.48,0.50,0.50))
+	_add_landmark("Mountain Viewpoint", Vector3(30, 2, 87), Vector3(4, 4, 4), Color(0.58,0.61,0.64))
+	_add_landmark("Harbour", Vector3(143, 1, 8), Vector3(7, 2, 4), Color(0.35,0.54,0.62))
+
+func _add_landmark(label: String, location: Vector3, dimensions: Vector3, tint: Color) -> void:
+	var marker := MeshInstance3D.new()
+	marker.name = label.replace(" ", "")
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	marker.mesh = mesh
+	marker.position = location
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	marker.material_override = material
+	add_child(marker)
+
+func _create_sun() -> void:
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48, -32, 0)
+	sun.light_energy = 1.1
+	add_child(sun)
