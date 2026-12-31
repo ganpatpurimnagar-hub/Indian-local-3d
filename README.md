@@ -43,9 +43,11 @@ This is a basic arcade handling prototype. It is not realistic vehicle simulatio
 - These are prototype placeholder meshes and patrol paths, not final art or full pedestrian AI.
 
 ## Traffic prototype milestone
-- Added four lightweight traffic cars on two straight road corridors.
-- Cars follow waypoint routes, maintain lane offsets and use simple constant-speed movement.
-- Traffic is visual prototype AI only: no junction right-of-way, collision avoidance, signals or advanced driving behaviour yet.
+- Added six lightweight traffic cars following closed waypoint loops across the Metro corridors.
+- Catmull-Rom route sampling smooths vehicle movement through bends.
+- Two signalized junction controllers manage vehicle and pedestrian phases.
+- Traffic cars progressively reduce speed when following another car in the same lane.
+- This remains prototype traffic AI; full physics collision handling, route-aware stop lines and runtime tuning are still outstanding.
 
 
 ## Signalized intersection prototype
