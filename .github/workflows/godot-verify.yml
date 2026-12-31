@@ -44,8 +44,24 @@ jobs:
           cat "$log_file"
 
           script_error_count="$(grep -Eic 'SCRIPT ERROR|Parse Error' "$log_file" || true)"
-          null_mesh_warning_count="$(grep -Fc 'ERROR: Parameter "m" is null. at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)' "$log_file" || true)"
-          unexpected_error_count="$(grep -F 'ERROR:' "$log_file" | grep -Fv 'ERROR: Parameter "m" is null. at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)' | wc -l | tr -d ' ')"
+          error_counts="$(awk '
+            /^ERROR: Parameter "m" is null\\.$/ {
+              if (getline next_line) {
+                if (next_line ~ /^[[:space:]]*at: mesh_get_surface_count \\(servers\\/rendering\\/dummy\\/storage\\/mesh_storage\\.h:120\\)$/) {
+                  null_mesh++
+                } else {
+                  unexpected++
+                  if (next_line ~ /ERROR:/) unexpected++
+                }
+              } else {
+                unexpected++
+              }
+              next
+            }
+            /ERROR:/ { unexpected++ }
+            END { printf "%d %d\\n", null_mesh, unexpected }
+          ' "$log_file")"
+          read -r null_mesh_warning_count unexpected_error_count <<< "$error_counts"
 
           echo "GODOT_EXIT_CODE=$godot_exit"
           echo "SCRIPT_OR_PARSE_ERROR_COUNT=$script_error_count"
