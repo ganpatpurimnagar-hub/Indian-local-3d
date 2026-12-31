@@ -46,3 +46,10 @@ This is a basic arcade handling prototype. It is not realistic vehicle simulatio
 - Added four lightweight traffic cars on two straight road corridors.
 - Cars follow waypoint routes, maintain lane offsets and use simple constant-speed movement.
 - Traffic is visual prototype AI only: no junction right-of-way, collision avoidance, signals or advanced driving behaviour yet.
+
+
+## Signalized intersection prototype
+- Added a timed two-phase traffic controller at the main Metro crossroad.
+- Traffic cars now pause when their travel direction has a red phase and resume on green.
+- Added two north-south traffic cars to exercise the second signal phase.
+- This remains a simple single-junction prototype; signal lamp visuals, stop-line placement and vehicle spacing need in-engine validation. No Godot runtime or Android build has been verified.
