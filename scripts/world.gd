@@ -71,8 +71,13 @@ func _create_road_markings() -> void:
 	paint.roughness = 1.0
 	# Dashed centre lines on the two main Metro corridors.
 	for x in range(12, 188, 8):
+		# Keep the centre dash clear of the central junction and its crosswalks.
+		if x >= 112 and x <= 128:
+			continue
 		_add_marking(Vector3(float(x), 0.19, 50.0), Vector3(3.2, 0.025, 0.12), paint)
 	for z in range(10, 92, 8):
+		if z >= 42 and z <= 58:
+			continue
 		_add_marking(Vector3(120.0, 0.20, float(z)), Vector3(0.12, 0.025, 2.8), paint)
 	# Zebra crossings on both sides of the central junction.
 	for z in [46.5, 53.5]:
