@@ -35,7 +35,7 @@ func _add_region(region_id: StringName, region_name: String, center: Vector2, di
 func _ready() -> void:
 	_configure_regions()
 	_create_ground()
-	_create_regions()
+	_create_chunk_manager()
 	_create_roads()
 	_create_road_markings()
 	_create_landmarks()
@@ -44,6 +44,15 @@ func _ready() -> void:
 	_create_pedestrians()
 	_create_traffic()
 	_create_sun()
+
+func _create_chunk_manager() -> void:
+	var chunk_manager := Node3D.new()
+	chunk_manager.name = "WorldChunkManager"
+	chunk_manager.set_script(load("res://scripts/world_chunk_manager.gd"))
+	chunk_manager.set("region_configs", region_data)
+	chunk_manager.set("world_width", WORLD_WIDTH)
+	chunk_manager.set("world_depth", WORLD_DEPTH)
+	add_child(chunk_manager)
 
 func _create_ground() -> void:
 	var body := StaticBody3D.new()
