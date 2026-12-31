@@ -3,6 +3,8 @@ extends CharacterBody3D
 @export var patrol_points: PackedVector3Array = PackedVector3Array()
 @export var walk_speed: float = 1.5
 @export var turn_speed: float = 5.0
+@export var wait_for_crossing_signal: bool = false
+@export var crossing_controller: Node
 
 var target_index := 1
 var gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity"))
@@ -14,6 +16,12 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if patrol_points.size() < 2:
+		return
+	if wait_for_crossing_signal and crossing_controller != null and not crossing_controller.is_pedestrian_walk():
+		velocity.x = 0.0
+		velocity.z = 0.0
+		velocity.y -= gravity * delta
+		move_and_slide()
 		return
 
 	var target := patrol_points[target_index]
