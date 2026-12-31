@@ -116,6 +116,10 @@ func _vehicle_speed_limit(direction: Vector3) -> float:
 	for other in get_tree().get_nodes_in_group("traffic"):
 		if other == self or not is_instance_valid(other):
 			continue
+		# Ignore crossing or opposing traffic when checking the lead vehicle.
+		var other_direction: Vector3 = other._current_direction()
+		if direction.dot(other_direction) < 0.65:
+			continue
 		var offset: Vector3 = other.global_position - global_position
 		var forward_distance := offset.dot(direction)
 		if forward_distance <= 0.0 or forward_distance > 12.0:
