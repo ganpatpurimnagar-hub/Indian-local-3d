@@ -47,7 +47,8 @@ This is a basic arcade handling prototype. It is not realistic vehicle simulatio
 - Catmull-Rom route sampling smooths vehicle movement through bends.
 - Two signalized junction controllers manage vehicle and pedestrian phases.
 - Traffic cars progressively reduce speed when following another car in the same lane.
-- This remains prototype traffic AI; full physics collision handling, route-aware stop lines and runtime tuning are still outstanding.
+- Signal braking now measures distance forward along each car's route to the nearest junction point, avoiding radial-distance checks on unrelated parts of a loop.
+- This remains prototype traffic AI; physical collision handling, exact painted stop-line alignment and runtime tuning are still outstanding.
 
 
 ## Signalized intersection prototype
