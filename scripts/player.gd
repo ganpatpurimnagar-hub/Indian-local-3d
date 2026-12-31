@@ -9,6 +9,7 @@ extends CharacterBody3D
 
 var gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity"))
 var camera_pitch: float = -0.18
+var touch_layer: CanvasLayer
 
 func _ready() -> void:
 	_ensure_input_actions()
@@ -24,6 +25,7 @@ func _ensure_input_actions() -> void:
 	_add_key_action("move_right", KEY_D)
 	_add_key_action("jump", KEY_SPACE)
 	_add_key_action("sprint", KEY_SHIFT)
+	_add_key_action("interact", KEY_F)
 
 func _add_key_action(action_name: String, key: int) -> void:
 	if not InputMap.has_action(action_name):
@@ -50,16 +52,17 @@ func _rotate_camera(relative_motion: Vector2) -> void:
 	camera_pivot.rotation.x = camera_pitch
 
 func _create_touch_controls() -> void:
-	var layer := CanvasLayer.new()
-	layer.name = "TouchControls"
-	get_tree().current_scene.add_child(layer)
+	touch_layer = CanvasLayer.new()
+	touch_layer.name = "TouchControls"
+	get_tree().current_scene.add_child(touch_layer)
 
-	_add_touch_button(layer, "↑", "move_forward", Vector2(104, -190), false)
-	_add_touch_button(layer, "↓", "move_back", Vector2(104, -86), false)
-	_add_touch_button(layer, "←", "move_left", Vector2(20, -138), false)
-	_add_touch_button(layer, "→", "move_right", Vector2(164, -138), false)
-	_add_touch_button(layer, "JUMP", "jump", Vector2(-112, -190), true)
-	_add_touch_button(layer, "RUN", "sprint", Vector2(-112, -104), true)
+	_add_touch_button(touch_layer, "↑", "move_forward", Vector2(104, -190), false)
+	_add_touch_button(touch_layer, "↓", "move_back", Vector2(104, -86), false)
+	_add_touch_button(touch_layer, "←", "move_left", Vector2(20, -138), false)
+	_add_touch_button(touch_layer, "→", "move_right", Vector2(164, -138), false)
+	_add_touch_button(touch_layer, "JUMP", "jump", Vector2(-112, -190), true)
+	_add_touch_button(touch_layer, "RUN", "sprint", Vector2(-112, -104), true)
+	_add_touch_button(touch_layer, "ENTER", "interact", Vector2(-112, -276), true)
 
 func _add_touch_button(layer: CanvasLayer, caption: String, action_name: String, offset: Vector2, right_side: bool) -> void:
 	var button := Button.new()
@@ -76,9 +79,34 @@ func _add_touch_button(layer: CanvasLayer, caption: String, action_name: String,
 	button.button_up.connect(func() -> void: Input.action_release(action_name))
 	layer.add_child(button)
 
+func _try_enter_vehicle() -> bool:
+	var nearest_vehicle: Node3D = null
+	var nearest_distance_squared := 3.5 * 3.5
+
+	for candidate in get_tree().get_nodes_in_group("drivable_vehicles"):
+		if not is_instance_valid(candidate) or not candidate is Node3D:
+			continue
+		if not candidate.has_method("enter_vehicle"):
+			continue
+
+		var vehicle := candidate as Node3D
+		var distance_squared := global_position.distance_squared_to(vehicle.global_position)
+		if distance_squared < nearest_distance_squared:
+			nearest_distance_squared = distance_squared
+			nearest_vehicle = vehicle
+
+	if nearest_vehicle == null:
+		return false
+
+	nearest_vehicle.call("enter_vehicle", self)
+	set_controls_visible(false)
+	return true
+
 func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("interact"):
-		_try_enter_vehicle()
+		if _try_enter_vehicle():
+			return
+
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	elif Input.is_action_just_pressed("jump"):
@@ -98,5 +126,5 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 func set_controls_visible(is_visible: bool) -> void:
-	if touch_layer:
+	if is_instance_valid(touch_layer):
 		touch_layer.visible = is_visible
