@@ -6,29 +6,23 @@ extends Node3D
 var phase_time := 0.0
 var horizontal_green := true
 var clearance_time := 0.0
-var horizontal_lamps: Array[MeshInstance3D] = []
-var vertical_lamps: Array[MeshInstance3D] = []
+var lamps: Array[Dictionary] = []
 
 func _ready() -> void:
-	for child in get_children():
-		if child is MeshInstance3D and child.name.begins_with("HorizontalLamp"):
-			horizontal_lamps.append(child)
-		elif child is MeshInstance3D and child.name.begins_with("VerticalLamp"):
-			vertical_lamps.append(child)
+	_create_signal_heads()
 	_update_lamps()
 
 func _physics_process(delta: float) -> void:
 	phase_time += delta
 	if clearance_time > 0.0:
 		clearance_time = maxf(0.0, clearance_time - delta)
-		if clearance_time == 0.0:
-			_update_lamps()
+		_update_lamps()
 		return
 	if phase_time >= phase_duration:
 		phase_time = 0.0
 		horizontal_green = not horizontal_green
 		clearance_time = clearance_duration
-		_update_lamps()
+	_update_lamps()
 
 func can_pass(direction: Vector3) -> bool:
 	if clearance_time > 0.0:
@@ -36,14 +30,64 @@ func can_pass(direction: Vector3) -> bool:
 	var horizontal := absf(direction.x) >= absf(direction.z)
 	return horizontal == horizontal_green
 
-func _update_lamps() -> void:
-	_set_lamp_group(horizontal_lamps, horizontal_green and clearance_time <= 0.0)
-	_set_lamp_group(vertical_lamps, not horizontal_green and clearance_time <= 0.0)
+func _create_signal_heads() -> void:
+	_add_signal_head(Vector3(117.0, 0.0, 47.0), true)
+	_add_signal_head(Vector3(123.0, 0.0, 53.0), false)
 
-func _set_lamp_group(lamps: Array[MeshInstance3D], green: bool) -> void:
-	for lamp in lamps:
-		var material := StandardMaterial3D.new()
-		material.albedo_color = Color(0.05, 0.8, 0.16) if green else Color(0.85, 0.04, 0.025)
-		material.emission_enabled = true
-		material.emission = material.albedo_color
-		lamp.material_override = material
+func _add_signal_head(location: Vector3, faces_horizontal: bool) -> void:
+	var pole := MeshInstance3D.new()
+	var pole_mesh := CylinderMesh.new()
+	pole_mesh.top_radius = 0.07
+	pole_mesh.bottom_radius = 0.09
+	pole_mesh.height = 3.0
+	pole.mesh = pole_mesh
+	var pole_material := StandardMaterial3D.new()
+	pole_material.albedo_color = Color(0.10, 0.11, 0.12)
+	pole.material_override = pole_material
+	pole.position = location + Vector3(0.0, 1.5, 0.0)
+	add_child(pole)
+	var housing := MeshInstance3D.new()
+	var housing_mesh := BoxMesh.new()
+	housing_mesh.size = Vector3(0.42, 1.05, 0.34)
+	housing.mesh = housing_mesh
+	housing.position = location + Vector3(0.0, 2.05, 0.0)
+	var housing_material := StandardMaterial3D.new()
+	housing_material.albedo_color = Color(0.055, 0.06, 0.065)
+	housing.material_override = housing_material
+	add_child(housing)
+	var red := _make_lamp(Color(0.9, 0.04, 0.025))
+	var amber := _make_lamp(Color(0.95, 0.48, 0.02))
+	var green := _make_lamp(Color(0.04, 0.82, 0.16))
+	red.position = housing.position + Vector3(0.0, 0.32, 0.19)
+	amber.position = housing.position + Vector3(0.0, 0.0, 0.19)
+	green.position = housing.position + Vector3(0.0, -0.32, 0.19)
+	add_child(red)
+	add_child(amber)
+	add_child(green)
+	lamps.append({"horizontal": faces_horizontal, "red": red, "amber": amber, "green": green})
+
+func _make_lamp(tint: Color) -> MeshInstance3D:
+	var lamp := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.105
+	mesh.height = 0.21
+	lamp.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.emission_enabled = true
+	material.emission = tint * 0.05
+	lamp.material_override = material
+	return lamp
+
+func _update_lamps() -> void:
+	for item in lamps:
+		var active_green: bool = item.horizontal == horizontal_green and clearance_time <= 0.0
+		var active_red: bool = item.horizontal != horizontal_green or clearance_time > 0.0
+		_set_lamp(item.red, active_red)
+		_set_lamp(item.amber, clearance_time > 0.0)
+		_set_lamp(item.green, active_green)
+
+func _set_lamp(lamp: MeshInstance3D, active: bool) -> void:
+	var material := lamp.material_override as StandardMaterial3D
+	if material:
+		material.emission = material.albedo_color * (1.6 if active else 0.025)
