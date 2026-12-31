@@ -20,8 +20,8 @@ func _ready() -> void:
 	_create_road_markings()
 	_create_landmarks()
 	_create_metro_blocks()
-	_create_pedestrians()
 	_create_traffic_signals()
+	_create_pedestrians()
 	_create_traffic()
 	_create_sun()
 
