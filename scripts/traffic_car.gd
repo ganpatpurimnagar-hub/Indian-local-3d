@@ -127,8 +127,9 @@ func _vehicle_speed_limit(direction: Vector3) -> float:
 		var lateral_distance := (offset - direction * forward_distance).length()
 		if lateral_distance >= 1.35:
 			continue
-		# Reduce speed progressively as the gap closes instead of stopping abruptly.
-		var following_speed := clampf((forward_distance - 3.0) * 0.85, 0.0, cruise_speed)
+		# Match the lead car's speed and add a gap-based buffer to avoid needless braking.
+		var lead_speed := maxf(float(other.get("current_speed")), 0.0)
+		var following_speed := clampf(lead_speed + (forward_distance - 3.0) * 0.85, 0.0, cruise_speed)
 		allowed_speed = minf(allowed_speed, following_speed)
 	return allowed_speed
 
