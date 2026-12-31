@@ -1,0 +1,38 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/vehicle.gd" id="1_vehicle"]
+
+[sub_resource type="BoxShape3D" id="BoxShape_vehicle"]
+size = Vector3(2.0, 1.2, 4.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_vehicle"]
+size = Vector3(2.0, 1.2, 4.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_roof"]
+size = Vector3(1.65, 0.55, 2.0)
+
+[node name="StarterCar" type="CharacterBody3D" groups=["drivable_vehicles"]]
+script = ExtResource("1_vehicle")
+floor_snap_length = 0.2
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.85, 0)
+shape = SubResource("BoxShape_vehicle")
+
+[node name="Body" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.85, 0)
+mesh = SubResource("BoxMesh_vehicle")
+
+[node name="Roof" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.68, -0.1)
+mesh = SubResource("BoxMesh_roof")
+
+[node name="CameraPivot" type="Node3D" parent="."]
+position = Vector3(0, 2.2, 0.2)
+
+[node name="SpringArm3D" type="SpringArm3D" parent="CameraPivot"]
+spring_length = 7.0
+collision_mask = 1
+
+[node name="Camera3D" type="Camera3D" parent="CameraPivot/SpringArm3D"]
+current = false
