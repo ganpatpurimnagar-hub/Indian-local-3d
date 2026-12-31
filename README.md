@@ -86,3 +86,10 @@ This is a basic arcade handling prototype. It is not realistic vehicle simulatio
 - One Metro car now follows a right-turn path through the central junction and returns along the southern corridor.
 - Cars that receive permission to enter the junction are allowed to finish their turn before checking the next signal phase.
 - Routes are still simplified waypoint paths; lane markings, turn radii, vehicle-to-vehicle collision physics and right-of-way need in-engine testing.
+
+
+## Second signalized junction
+- Added a second signal controller and visible signal heads at the north Metro corridor crossing.
+- Assigned the two north-corridor traffic loops to that controller instead of incorrectly sharing the central Metro signal.
+- Increased the red-light stopping radius so the car body is less likely to intrude into the junction while waiting.
+- Both junctions currently share the same phase timing; independent phase offsets and runtime traffic testing remain future work.
