@@ -6,6 +6,7 @@ extends Node3D
 @export var braking: float = 7.0
 @export_range(1.0, 30.0, 0.5) var following_lookahead: float = 12.0
 @export_range(0.5, 8.0, 0.1) var following_min_gap: float = 3.5
+@export_range(0.5, 3.0, 0.05) var vehicle_half_length: float = 1.4
 @export_range(0.0, 2.0, 0.05) var closing_speed_gap_factor: float = 0.8
 @export_range(0.5, 3.0, 0.05) var same_lane_tolerance: float = 1.35
 @export_range(0.0, 1.0) var start_offset: float = 0.0
@@ -131,11 +132,15 @@ func _vehicle_speed_limit(direction: Vector3) -> float:
 		var lateral_distance := (offset - direction * forward_distance).length()
 		if lateral_distance >= same_lane_tolerance:
 			continue
-		# Increase the target gap when closing quickly, then match the lead car's speed.
+		# Convert centre-to-centre distance into clear space between the two car bodies.
+		var lead_half_length := maxf(float(other.get("vehicle_half_length")), 0.5)
+		var body_clearance := vehicle_half_length + lead_half_length
+		var clear_gap := maxf(forward_distance - body_clearance, 0.0)
+		# Increase the required clear gap when closing quickly, then match lead speed.
 		var lead_speed := maxf(float(other.get("current_speed")), 0.0)
 		var closing_speed := maxf(current_speed - lead_speed, 0.0)
-		var desired_gap := following_min_gap + closing_speed * closing_speed_gap_factor
-		var following_speed := clampf(lead_speed + (forward_distance - desired_gap) * 0.85, 0.0, cruise_speed)
+		var desired_clear_gap := following_min_gap + closing_speed * closing_speed_gap_factor
+		var following_speed := clampf(lead_speed + (clear_gap - desired_clear_gap) * 0.85, 0.0, cruise_speed)
 		allowed_speed = minf(allowed_speed, following_speed)
 	return allowed_speed
 
