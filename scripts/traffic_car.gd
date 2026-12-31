@@ -9,6 +9,7 @@ extends Node3D
 var route_length := 0.0
 var travelled := 0.0
 var waiting_at_signal := false
+var waiting_for_vehicle := false
 
 func _ready() -> void:
 	add_to_group("traffic")
@@ -30,9 +31,23 @@ func _physics_process(delta: float) -> void:
 	if signal_controller != null and distance_to_intersection < 5.0:
 		if not signal_controller.can_pass(direction):
 			waiting_at_signal = true
-	if not waiting_at_signal:
+	waiting_for_vehicle = _has_vehicle_ahead(direction)
+	if not waiting_at_signal and not waiting_for_vehicle:
 		travelled = fposmod(travelled + cruise_speed * delta, route_length)
 	_place_on_route()
+
+func _has_vehicle_ahead(direction: Vector3) -> bool:
+	for other in get_tree().get_nodes_in_group("traffic"):
+		if other == self or not is_instance_valid(other):
+			continue
+		var offset: Vector3 = other.global_position - global_position
+		var forward_distance := offset.dot(direction)
+		if forward_distance <= 0.0 or forward_distance > 4.2:
+			continue
+		var lateral_distance := (offset - direction * forward_distance).length()
+		if lateral_distance < 1.35:
+			return true
+	return false
 
 func _current_direction() -> Vector3:
 	var remaining := travelled
