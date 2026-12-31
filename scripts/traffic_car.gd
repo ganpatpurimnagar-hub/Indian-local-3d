@@ -111,7 +111,7 @@ func _physics_process(delta: float) -> void:
 			# Progressive approach speed; stop before entering the junction.
 			target_speed = cruise_speed * clampf((distance_to_intersection - 3.0) / 6.0, 0.0, 1.0)
 	var vehicle_speed_limit := _vehicle_speed_limit(direction)
-	var emergency_collision := _has_overlapping_traffic_vehicle()
+	var emergency_collision := _has_overlapping_traffic_vehicle(direction)
 	waiting_for_vehicle = vehicle_speed_limit < cruise_speed - 0.05 or emergency_collision
 	if emergency_collision:
 		# Stop when another traffic vehicle enters the body-sized proximity volume.
@@ -136,7 +136,7 @@ func _distance_along_route_to_intersection() -> float:
 			nearest_route_distance = baked_cumulative[i]
 	return fposmod(nearest_route_distance - travelled, route_length)
 
-func _has_overlapping_traffic_vehicle() -> bool:
+func _has_overlapping_traffic_vehicle(direction: Vector3) -> bool:
 	var monitor := get_node_or_null("TrafficCollisionMonitor") as Area3D
 	if monitor == null:
 		return false
@@ -144,7 +144,20 @@ func _has_overlapping_traffic_vehicle() -> bool:
 		if not is_instance_valid(other_area):
 			continue
 		var other_vehicle := other_area.get_parent()
-		if other_vehicle != self and other_vehicle != null and other_vehicle.is_in_group("traffic"):
+		if other_vehicle == self or other_vehicle == null or not other_vehicle.is_in_group("traffic"):
+			continue
+		# Only apply emergency braking to a vehicle ahead in the same lane.
+		# Crossing traffic is handled by the signal controller; stopping both
+		# cars on overlapping cross-traffic volumes can otherwise deadlock them.
+		var other_direction: Vector3 = other_vehicle._current_direction()
+		if direction.dot(other_direction) < 0.65:
+			continue
+		var offset: Vector3 = other_vehicle.global_position - global_position
+		var forward_distance := offset.dot(direction)
+		if forward_distance <= 0.0:
+			continue
+		var lateral_distance := (offset - direction * forward_distance).length()
+		if lateral_distance <= same_lane_tolerance:
 			return true
 	return false
 
