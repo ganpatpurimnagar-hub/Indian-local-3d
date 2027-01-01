@@ -12,6 +12,7 @@ extends Node3D
 @export_range(0.0, 1.0) var start_offset: float = 0.0
 @export var intersection_position := Vector3(120.0, 0.55, 50.0)
 @export var signal_controller: Node
+@export var additional_signal_checks: Array[Dictionary] = []
 
 var route_length := 0.0
 var travelled := 0.0
@@ -19,6 +20,7 @@ var current_speed := 0.0
 var waiting_at_signal := false
 var waiting_for_vehicle := false
 var intersection_committed := false
+var _committed_signal_id := -1
 var baked_points := PackedVector3Array()
 var baked_cumulative := PackedFloat32Array()
 
@@ -98,19 +100,36 @@ func _physics_process(delta: float) -> void:
 	if route_length <= 0.0:
 		return
 	var direction := _current_direction()
-	var distance_to_intersection := _distance_along_route_to_intersection()
-	if distance_to_intersection > 11.0:
-		intersection_committed = false
-	var controller := _get_signal_controller()
-	if controller != null and distance_to_intersection <= 6.0 and controller.can_pass(direction):
-		intersection_committed = true
+	var signal_checks := _get_signal_checks()
+	var active_signal_index := -1
+	var active_controller: Node
+	var distance_to_intersection := INF
+	for i in range(signal_checks.size()):
+		var check: Dictionary = signal_checks[i]
+		var check_controller: Node = check["controller"]
+		var check_position: Vector3 = check["position"]
+		var check_distance := _distance_along_route_to_intersection(check_position)
+		if check_distance < distance_to_intersection:
+			distance_to_intersection = check_distance
+			active_signal_index = i
+			active_controller = check_controller
+
+	if _committed_signal_id != active_signal_index:
+		_committed_signal_id = -1
+	if active_signal_index >= 0 and distance_to_intersection > 11.0:
+		_committed_signal_id = -1
+	if active_controller != null and distance_to_intersection <= 6.0 and active_controller.can_pass(direction):
+		_committed_signal_id = active_signal_index
+
+	intersection_committed = active_signal_index >= 0 and _committed_signal_id == active_signal_index
 	waiting_at_signal = false
 	var target_speed := cruise_speed
-	if controller != null and distance_to_intersection < 9.0 and not intersection_committed:
-		if not controller.can_pass(direction):
+	if active_controller != null and distance_to_intersection < 9.0 and not intersection_committed:
+		if not active_controller.can_pass(direction):
 			waiting_at_signal = true
 			# Progressive approach speed; stop before entering the junction.
 			target_speed = cruise_speed * clampf((distance_to_intersection - 3.0) / 6.0, 0.0, 1.0)
+
 	var vehicle_speed_limit := _vehicle_speed_limit(direction)
 	var emergency_collision := _has_overlapping_traffic_vehicle(direction)
 	waiting_for_vehicle = vehicle_speed_limit < cruise_speed - 0.05 or emergency_collision
@@ -123,19 +142,26 @@ func _physics_process(delta: float) -> void:
 	travelled = fposmod(travelled + current_speed * delta, route_length)
 	_place_on_route()
 
-func _get_signal_controller() -> Node:
-	if not is_instance_valid(signal_controller) or not signal_controller.is_inside_tree():
-		return null
-	if not signal_controller.has_method("can_pass"):
-		return null
-	return signal_controller
+func _get_signal_checks() -> Array[Dictionary]:
+	var checks: Array[Dictionary] = []
+	if is_instance_valid(signal_controller):
+		checks.append({"controller": signal_controller, "position": intersection_position})
+	for check_variant in additional_signal_checks:
+		if not check_variant is Dictionary:
+			continue
+		var check: Dictionary = check_variant
+		var controller: Variant = check.get("controller")
+		var position: Variant = check.get("position")
+		if controller is Node and is_instance_valid(controller) and position is Vector3:
+			checks.append({"controller": controller, "position": position})
+	return checks
 
-func _distance_along_route_to_intersection() -> float:
+func _distance_along_route_to_intersection(intersection: Vector3) -> float:
 	if baked_points.is_empty() or route_length <= 0.0:
 		return INF
 	var nearest_route_distance := 0.0
 	var nearest_world_distance := INF
-	var intersection_xz := Vector2(intersection_position.x, intersection_position.z)
+	var intersection_xz := Vector2(intersection.x, intersection.z)
 	for i in range(baked_points.size()):
 		var point := baked_points[i]
 		var world_distance := Vector2(point.x, point.z).distance_squared_to(intersection_xz)
