@@ -21,6 +21,9 @@ var waiting_for_vehicle := false
 var intersection_committed := false
 var baked_points := PackedVector3Array()
 var baked_cumulative := PackedFloat32Array()
+var _stuck_timer := 0.0
+const STUCK_SPEED_THRESHOLD := 0.15
+const STUCK_TIMEOUT_SECONDS := 14.0
 
 func _ready() -> void:
 	add_to_group("traffic")
@@ -94,30 +97,53 @@ func _sample_route(distance: float) -> Vector3:
 			var weight := 0.0 if segment_length <= 0.0001 else clampf((wrapped - segment_start) / segment_length, 0.0, 1.0)
 			return baked_points[i].lerp(baked_points[(i + 1) % baked_points.size()], weight)
 	return baked_points[0]
+
 func _physics_process(delta: float) -> void:
 	if route_length <= 0.0:
 		return
+
 	var direction := _current_direction()
 	var distance_to_intersection := _distance_along_route_to_intersection()
-	if distance_to_intersection > 11.0:
+
+	# Leave the committed zone once the car is clearly past the junction approach.
+	if distance_to_intersection > 11.0 or distance_to_intersection < 0.8:
 		intersection_committed = false
+
 	var controller := _get_signal_controller()
-	if controller != null and distance_to_intersection <= 6.0 and controller.can_pass(direction):
-		intersection_committed = true
+	var can_pass_now := false
+	if controller != null and controller.has_method("can_pass"):
+		can_pass_now = bool(controller.call("can_pass", direction))
+		if distance_to_intersection <= 6.0 and can_pass_now:
+			intersection_committed = true
+
 	waiting_at_signal = false
 	var target_speed := cruise_speed
 	if controller != null and distance_to_intersection < 9.0 and not intersection_committed:
-		if not controller.can_pass(direction):
+		if not can_pass_now:
 			waiting_at_signal = true
 			# Progressive approach speed; stop before entering the junction.
 			target_speed = cruise_speed * clampf((distance_to_intersection - 3.0) / 6.0, 0.0, 1.0)
+
 	var vehicle_speed_limit := _vehicle_speed_limit(direction)
 	var emergency_collision := _has_overlapping_traffic_vehicle(direction)
 	waiting_for_vehicle = vehicle_speed_limit < cruise_speed - 0.05 or emergency_collision
 	if emergency_collision:
-		# Stop when another traffic vehicle enters the body-sized proximity volume.
+		# Stop when another same-lane traffic vehicle enters the proximity volume.
 		vehicle_speed_limit = 0.0
 	target_speed = minf(target_speed, vehicle_speed_limit)
+
+	# Anti-deadlock: if held near-stopped for too long near an intersection while
+	# the light is green for our direction, force a short commitment pulse.
+	if current_speed < STUCK_SPEED_THRESHOLD and (waiting_at_signal or waiting_for_vehicle):
+		_stuck_timer += delta
+	else:
+		_stuck_timer = 0.0
+	if _stuck_timer >= STUCK_TIMEOUT_SECONDS:
+		if controller != null and can_pass_now and distance_to_intersection < 12.0:
+			intersection_committed = true
+			target_speed = maxf(target_speed, cruise_speed * 0.35)
+		_stuck_timer = 0.0
+
 	var rate := braking if target_speed < current_speed else acceleration
 	current_speed = move_toward(current_speed, target_speed, rate * delta)
 	travelled = fposmod(travelled + current_speed * delta, route_length)
@@ -173,7 +199,10 @@ func _has_overlapping_traffic_vehicle(direction: Vector3) -> bool:
 
 func _vehicle_speed_limit(direction: Vector3) -> float:
 	var allowed_speed := cruise_speed
-	for other in get_tree().get_nodes_in_group("traffic"):
+	var tree := get_tree()
+	if tree == null:
+		return allowed_speed
+	for other in tree.get_nodes_in_group("traffic"):
 		if other == self or not is_instance_valid(other):
 			continue
 		# Ignore crossing or opposing traffic when checking the lead vehicle.
