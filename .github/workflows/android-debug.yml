@@ -1,0 +1,76 @@
+name: Android debug APK
+
+on:
+  push:
+    branches: [feat/android-debug-apk, staging/integration-v1]
+  pull_request:
+    branches: [staging/integration-v1]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-debug:
+    name: Export Android debug APK (Godot 4.3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Set up Godot 4.3 with export templates
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+          include-templates: true
+
+      - name: Configure Godot Android SDK paths
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          android/android_sdk_path = "$ANDROID_HOME"
+          android/java_sdk_path = "$JAVA_HOME"
+          EOF
+
+      - name: Verify toolchain
+        run: |
+          godot --version
+          java -version
+          sdkmanager --version
+
+      - name: Import project
+        run: godot --headless --editor --path . --quit
+
+      - name: Export debug APK
+        run: |
+          mkdir -p build
+          godot --headless --path . --export-debug "Android" build/IndianLocal3D-debug.apk
+          test -s build/IndianLocal3D-debug.apk
+          unzip -t build/IndianLocal3D-debug.apk
+
+      - name: Upload debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: indian-local-3d-android-debug-apk
+          path: build/IndianLocal3D-debug.apk
+          if-no-files-found: error
+          retention-days: 14
