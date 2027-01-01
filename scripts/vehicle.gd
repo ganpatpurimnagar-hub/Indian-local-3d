@@ -38,7 +38,7 @@ func _add_key(action_name: String, key: int) -> void:
 		InputMap.action_add_event(action_name, event)
 
 func enter_vehicle(character: CharacterBody3D) -> bool:
-	if not is_instance_valid(character) or driver != null:
+	if not is_instance_valid(character) or not is_inside_tree() or driver != null:
 		return false
 	if Time.get_ticks_msec() < _interaction_locked_until_msec:
 		return false
@@ -50,17 +50,26 @@ func enter_vehicle(character: CharacterBody3D) -> bool:
 	driver = character
 	speed = 0.0
 	velocity = Vector3.ZERO
+	var body_node := driver.get_node_or_null("Body") as Node3D
+	var collision_node := driver.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	var camera_node := driver.get_node_or_null("CameraPivot/SpringArm3D/Camera3D") as Camera3D
+	if body_node == null or collision_node == null or camera_node == null:
+		driver = null
+		character.set_physics_process(true)
+		return false
 	driver.set_physics_process(false)
-	driver.get_node("Body").visible = false
-	driver.get_node("CollisionShape3D").set_deferred("disabled", true)
-	driver.get_node("CameraPivot/SpringArm3D/Camera3D").current = false
+	body_node.visible = false
+	collision_node.set_deferred("disabled", true)
+	camera_node.current = false
 	vehicle_camera.current = true
+	if is_instance_valid(MissionManager):
+		MissionManager.notify_vehicle_entered(self)
 	if OS.has_feature("mobile"):
 		_create_drive_controls()
 	return true
 
 func exit_vehicle() -> bool:
-	if driver == null or _exit_requested:
+	if not is_instance_valid(driver) or not is_inside_tree() or _exit_requested:
 		return false
 	_exit_requested = true
 	return true
@@ -88,18 +97,24 @@ func _complete_vehicle_exit() -> void:
 	vehicle_camera.current = false
 	old_driver.global_position = exit_position
 	old_driver.velocity = Vector3.ZERO
-	old_driver.get_node("Body").visible = true
+	var body_node := old_driver.get_node_or_null("Body") as Node3D
+	var camera_node := old_driver.get_node_or_null("CameraPivot/SpringArm3D/Camera3D") as Camera3D
+	if body_node != null:
+		body_node.visible = true
 	collision_node.set_deferred("disabled", false)
-	old_driver.get_node("CameraPivot/SpringArm3D/Camera3D").current = true
+	if camera_node != null:
+		camera_node.current = true
 	old_driver.set_physics_process(true)
 	if old_driver.has_method("set_controls_visible"):
 		old_driver.call("set_controls_visible", true)
 	if old_driver.has_method("start_vehicle_interact_cooldown"):
 		old_driver.call("start_vehicle_interact_cooldown", interaction_cooldown_seconds)
 	_interaction_locked_until_msec = Time.get_ticks_msec() + int(interaction_cooldown_seconds * 1000.0)
-	if touch_layer:
+	if is_instance_valid(touch_layer):
 		touch_layer.queue_free()
 		touch_layer = null
+	if is_instance_valid(MissionManager):
+		MissionManager.notify_vehicle_exited(self)
 	_exit_requested = false
 
 func _find_safe_exit_position(character: CharacterBody3D, collision_node: CollisionShape3D) -> Vector3:
@@ -205,6 +220,8 @@ func repair_vehicle() -> void:
 	speed = 0.0
 	velocity = Vector3.ZERO
 	global_position.y = maxf(global_position.y, 0.0)
+	if is_instance_valid(MissionManager):
+		MissionManager.notify_vehicle_repaired(self)
 
 func cycle_paint() -> void:
 	var colors := [
