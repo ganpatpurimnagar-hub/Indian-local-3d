@@ -36,10 +36,17 @@ func _run() -> void:
 	await physics_frame
 	await physics_frame
 
-	for mesh_node in main.find_children("*", "MeshInstance3D", true, false):
+	var mesh_nodes := main.find_children("*", "MeshInstance3D", true, false)
+	print("MESH_INSTANCE_COUNT: ", mesh_nodes.size())
+	for mesh_node in mesh_nodes:
 		var mesh_instance := mesh_node as MeshInstance3D
 		if mesh_instance.mesh == null:
 			print("NULL_MESH_INSTANCE: ", mesh_instance.get_path())
+			continue
+		var mesh_resource: Mesh = mesh_instance.mesh
+		var mesh_rid := mesh_resource.get_rid()
+		var surface_count := mesh_resource.get_surface_count() if mesh_rid.is_valid() else -1
+		print("MESH_RESOURCE: ", mesh_instance.get_path(), " class=", mesh_resource.get_class(), " rid_valid=", mesh_rid.is_valid(), " surfaces=", surface_count)
 
 	var starter := main.get_node_or_null("StarterCar") as CharacterBody3D
 	var garage := main.get_node_or_null("MetroGarage") as Area3D
