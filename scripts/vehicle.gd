@@ -22,6 +22,17 @@ var is_repaired := true
 func _ready() -> void:
 	add_to_group("drivable_vehicles")
 	_ensure_drive_actions()
+	_validate_vehicle_camera_setup()
+
+func _validate_vehicle_camera_setup() -> void:
+	if vehicle_camera == null:
+		vehicle_camera = get_node_or_null("CameraPivot/SpringArm3D/Camera3D") as Camera3D
+	if camera_pivot == null:
+		camera_pivot = get_node_or_null("CameraPivot") as Node3D
+	if vehicle_camera == null:
+		push_warning("Vehicle %s: missing vehicle camera reference." % name)
+	if camera_pivot == null:
+		push_warning("Vehicle %s: missing camera pivot reference." % name)
 
 func _ensure_drive_actions() -> void:
 	_add_key("drive_forward", KEY_W)
@@ -48,21 +59,32 @@ func enter_vehicle(character: CharacterBody3D) -> bool:
 	if not bool(character.call("is_vehicle_interaction_guarded")):
 		return false
 
+	# Validate required character nodes before mutating state.
+	var body_node := character.get_node_or_null("Body") as Node3D
+	var collision_node := character.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	var camera_node := character.get_node_or_null("CameraPivot/SpringArm3D/Camera3D") as Camera3D
+	if body_node == null or collision_node == null or camera_node == null:
+		push_warning("Vehicle enter aborted: character is missing Body, CollisionShape3D, or camera.")
+		return false
+
+	# Ensure vehicle camera is usable before committing the driver.
+	if vehicle_camera == null:
+		_validate_vehicle_camera_setup()
+	if vehicle_camera == null:
+		push_warning("Vehicle enter aborted: vehicle camera is missing.")
+		return false
+
 	driver = character
 	speed = 0.0
 	velocity = Vector3.ZERO
-	var body_node := driver.get_node_or_null("Body") as Node3D
-	var collision_node := driver.get_node_or_null("CollisionShape3D") as CollisionShape3D
-	var camera_node := driver.get_node_or_null("CameraPivot/SpringArm3D/Camera3D") as Camera3D
-	if body_node == null or collision_node == null or camera_node == null:
-		driver = null
-		character.set_physics_process(true)
-		return false
+	_exit_requested = false
+
 	driver.set_physics_process(false)
 	body_node.visible = false
 	collision_node.set_deferred("disabled", true)
 	camera_node.current = false
 	vehicle_camera.current = true
+
 	if is_instance_valid(MissionManager):
 		MissionManager.notify_vehicle_entered(self)
 	if OS.has_feature("mobile"):
@@ -80,24 +102,30 @@ func _complete_vehicle_exit() -> void:
 	if not is_instance_valid(old_driver):
 		driver = null
 		_exit_requested = false
+		_clear_touch_controls()
 		return
 
 	var collision_node := old_driver.get_node_or_null("CollisionShape3D") as CollisionShape3D
 	if collision_node == null:
-		_exit_requested = false
+		# Recover best-effort if collision shape was removed at runtime.
+		_force_release_driver(old_driver)
 		return
 
 	var exit_position := _find_safe_exit_position(old_driver, collision_node)
 	if exit_position == Vector3.INF:
-		_exit_requested = false
-		return
+		# Last-resort offset so the player is never trapped in the vehicle forever.
+		exit_position = global_position + global_transform.basis.x.normalized() * 2.8 + Vector3.UP * 0.2
+		push_warning("Vehicle exit: no clear exit position found; using fallback offset.")
 
 	driver = null
 	speed = 0.0
 	velocity = Vector3.ZERO
-	vehicle_camera.current = false
+	if is_instance_valid(vehicle_camera):
+		vehicle_camera.current = false
+
 	old_driver.global_position = exit_position
 	old_driver.velocity = Vector3.ZERO
+
 	var body_node := old_driver.get_node_or_null("Body") as Node3D
 	var camera_node := old_driver.get_node_or_null("CameraPivot/SpringArm3D/Camera3D") as Camera3D
 	if body_node != null:
@@ -106,17 +134,46 @@ func _complete_vehicle_exit() -> void:
 	if camera_node != null:
 		camera_node.current = true
 	old_driver.set_physics_process(true)
+
+	if old_driver.has_method("set_controls_visible"):
+		old_driver.call("set_controls_visible", true)
+	if old_driver.has_method("start_vehicle_interact_cooldown"):
+		old_driver.call("start_vehicle_interact_cooldown", interaction_cooldown_seconds)
+
+	_interaction_locked_until_msec = Time.get_ticks_msec() + int(interaction_cooldown_seconds * 1000.0)
+	_clear_touch_controls()
+
+	if is_instance_valid(MissionManager):
+		MissionManager.notify_vehicle_exited(self)
+	_exit_requested = false
+
+func _force_release_driver(old_driver: CharacterBody3D) -> void:
+	driver = null
+	speed = 0.0
+	velocity = Vector3.ZERO
+	if is_instance_valid(vehicle_camera):
+		vehicle_camera.current = false
+	var body_node := old_driver.get_node_or_null("Body") as Node3D
+	if body_node != null:
+		body_node.visible = true
+	var camera_node := old_driver.get_node_or_null("CameraPivot/SpringArm3D/Camera3D") as Camera3D
+	if camera_node != null:
+		camera_node.current = true
+	old_driver.set_physics_process(true)
 	if old_driver.has_method("set_controls_visible"):
 		old_driver.call("set_controls_visible", true)
 	if old_driver.has_method("start_vehicle_interact_cooldown"):
 		old_driver.call("start_vehicle_interact_cooldown", interaction_cooldown_seconds)
 	_interaction_locked_until_msec = Time.get_ticks_msec() + int(interaction_cooldown_seconds * 1000.0)
-	if is_instance_valid(touch_layer):
-		touch_layer.queue_free()
-		touch_layer = null
+	_clear_touch_controls()
 	if is_instance_valid(MissionManager):
 		MissionManager.notify_vehicle_exited(self)
 	_exit_requested = false
+
+func _clear_touch_controls() -> void:
+	if is_instance_valid(touch_layer):
+		touch_layer.queue_free()
+	touch_layer = null
 
 func _find_safe_exit_position(character: CharacterBody3D, collision_node: CollisionShape3D) -> Vector3:
 	var exit_shape: Shape3D = collision_node.shape
@@ -134,7 +191,9 @@ func _find_safe_exit_position(character: CharacterBody3D, collision_node: Collis
 		-forward * 2.8,
 		forward * 3.2,
 		right * 4.0,
-		-right * 4.0
+		-right * 4.0,
+		right * 2.5 + forward * 2.0,
+		-right * 2.5 + forward * 2.0
 	]
 	for offset in offsets:
 		var candidate: Vector3 = global_position + offset + Vector3.UP * 0.15
@@ -143,6 +202,9 @@ func _find_safe_exit_position(character: CharacterBody3D, collision_node: Collis
 	return Vector3.INF
 
 func _is_exit_position_clear(character: CharacterBody3D, collision_node: CollisionShape3D, exit_shape: Shape3D, candidate: Vector3) -> bool:
+	var space := get_world_3d()
+	if space == null or space.direct_space_state == null:
+		return false
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = exit_shape
 	var shape_origin := candidate + character.global_transform.basis * collision_node.position
@@ -151,10 +213,10 @@ func _is_exit_position_clear(character: CharacterBody3D, collision_node: Collisi
 	query.collide_with_bodies = true
 	query.collide_with_areas = false
 	query.exclude = [get_rid(), character.get_rid()]
-	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+	return space.direct_space_state.intersect_shape(query, 1).is_empty()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if driver == null:
+	if driver == null or not is_instance_valid(camera_pivot):
 		return
 	if event is InputEventScreenDrag and event.position.x < get_viewport().get_visible_rect().size.x * 0.62:
 		rotate_y(-event.relative.x * 0.002)
@@ -163,6 +225,13 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	if driver == null:
+		return
+	if not is_instance_valid(driver):
+		driver = null
+		_exit_requested = false
+		_clear_touch_controls()
+		if is_instance_valid(vehicle_camera):
+			vehicle_camera.current = false
 		return
 	if _exit_requested:
 		_complete_vehicle_exit()
@@ -191,9 +260,13 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 func _create_drive_controls() -> void:
+	_clear_touch_controls()
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
 	touch_layer = CanvasLayer.new()
 	touch_layer.name = "VehicleTouchControls"
-	get_tree().current_scene.add_child(touch_layer)
+	scene.add_child(touch_layer)
 	_add_button("▲", "drive_forward", Vector2(-190, -190), true)
 	_add_button("▼", "drive_reverse", Vector2(-190, -105), true)
 	_add_button("◀", "drive_left", Vector2(20, -150), false)
@@ -207,6 +280,8 @@ func _create_drive_controls() -> void:
 	touch_layer.add_child(exit_button)
 
 func _add_button(caption: String, action_name: String, offset: Vector2, right_side: bool) -> void:
+	if not is_instance_valid(touch_layer):
+		return
 	var button := Button.new()
 	button.text = caption
 	button.custom_minimum_size = Vector2(76, 68)
@@ -233,9 +308,15 @@ func get_save_state() -> Dictionary:
 	}
 
 func apply_save_state(data: Dictionary) -> void:
+	if data == null or not data is Dictionary:
+		return
 	var position_data: Variant = data.get("position", [])
 	if position_data is Array and position_data.size() == 3:
-		global_position = Vector3(float(position_data[0]), float(position_data[1]), float(position_data[2]))
+		var px := float(position_data[0])
+		var py := float(position_data[1])
+		var pz := float(position_data[2])
+		if is_finite(px) and is_finite(py) and is_finite(pz):
+			global_position = Vector3(px, py, pz)
 	is_repaired = bool(data.get("is_repaired", true))
 	var colors := [Color(0.12, 0.32, 0.68), Color(0.72, 0.12, 0.10), Color(0.12, 0.48, 0.28), Color(0.72, 0.68, 0.55), Color(0.10, 0.11, 0.13)]
 	var paint_index := clampi(int(data.get("paint_index", 0)), 0, colors.size() - 1)
@@ -268,5 +349,9 @@ func cycle_paint() -> void:
 	paint.albedo_color = colors[current]
 	paint.metallic = 0.55
 	paint.roughness = 0.32
-	$Body.material_override = paint
-	$Roof.material_override = paint
+	var body := get_node_or_null("Body") as MeshInstance3D
+	var roof := get_node_or_null("Roof") as MeshInstance3D
+	if body != null:
+		body.material_override = paint
+	if roof != null:
+		roof.material_override = paint
