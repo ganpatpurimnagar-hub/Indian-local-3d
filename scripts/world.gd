@@ -310,8 +310,10 @@ func _create_traffic() -> void:
 		Color(0.18, 0.48, 0.28), Color(0.68, 0.62, 0.18)
 	]
 	for i in range(routes.size()):
-		var traffic_car := Node3D.new()
+		var traffic_car := CharacterBody3D.new()
 		traffic_car.name = "TrafficCar_%02d" % i
+		traffic_car.collision_layer = 1
+		traffic_car.collision_mask = 0
 		traffic_car.set_script(load("res://scripts/traffic_car.gd"))
 		traffic_car.set("route_points", PackedVector3Array(routes[i]))
 		traffic_car.set("cruise_speed", 5.0 + float(i % 3) * 0.8)
@@ -319,6 +321,16 @@ func _create_traffic() -> void:
 		var uses_north_signal := i == 2 or i == 3
 		traffic_car.set("intersection_position", Vector3(120, 0.55, 75) if uses_north_signal else Vector3(120, 0.55, 50))
 		traffic_car.set("signal_controller", get_node("NorthCorridorTrafficSignal") if uses_north_signal else get_node("MetroTrafficSignal"))
+		if i == 4 or i == 5:
+			traffic_car.set("additional_signal_checks", [
+				{"position": Vector3(120.0, 0.55, 75.0), "controller": get_node("NorthCorridorTrafficSignal")}
+			])
+		var body_collision := CollisionShape3D.new()
+		body_collision.name = "TrafficBodyCollision"
+		var body_collision_shape := BoxShape3D.new()
+		body_collision_shape.size = Vector3(1.55, 0.85, 2.95)
+		body_collision.shape = body_collision_shape
+		traffic_car.add_child(body_collision)
 		var body_mesh := BoxMesh.new()
 		body_mesh.size = Vector3(1.45, 0.65, 2.8)
 		var body := MeshInstance3D.new()
