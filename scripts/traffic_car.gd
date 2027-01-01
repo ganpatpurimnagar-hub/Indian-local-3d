@@ -101,12 +101,13 @@ func _physics_process(delta: float) -> void:
 	var distance_to_intersection := _distance_along_route_to_intersection()
 	if distance_to_intersection > 11.0:
 		intersection_committed = false
-	if signal_controller != null and distance_to_intersection <= 6.0 and signal_controller.can_pass(direction):
+	var controller := _get_signal_controller()
+	if controller != null and distance_to_intersection <= 6.0 and controller.can_pass(direction):
 		intersection_committed = true
 	waiting_at_signal = false
 	var target_speed := cruise_speed
-	if signal_controller != null and distance_to_intersection < 9.0 and not intersection_committed:
-		if not signal_controller.can_pass(direction):
+	if controller != null and distance_to_intersection < 9.0 and not intersection_committed:
+		if not controller.can_pass(direction):
 			waiting_at_signal = true
 			# Progressive approach speed; stop before entering the junction.
 			target_speed = cruise_speed * clampf((distance_to_intersection - 3.0) / 6.0, 0.0, 1.0)
@@ -121,6 +122,13 @@ func _physics_process(delta: float) -> void:
 	current_speed = move_toward(current_speed, target_speed, rate * delta)
 	travelled = fposmod(travelled + current_speed * delta, route_length)
 	_place_on_route()
+
+func _get_signal_controller() -> Node:
+	if not is_instance_valid(signal_controller) or not signal_controller.is_inside_tree():
+		return null
+	if not signal_controller.has_method("can_pass"):
+		return null
+	return signal_controller
 
 func _distance_along_route_to_intersection() -> float:
 	if baked_points.is_empty() or route_length <= 0.0:
@@ -149,7 +157,9 @@ func _has_overlapping_traffic_vehicle(direction: Vector3) -> bool:
 		# Only apply emergency braking to a vehicle ahead in the same lane.
 		# Crossing traffic is handled by the signal controller; stopping both
 		# cars on overlapping cross-traffic volumes can otherwise deadlock them.
-		var other_direction: Vector3 = other_vehicle._current_direction()
+		if not other_vehicle.has_method("_current_direction"):
+			continue
+		var other_direction: Vector3 = other_vehicle.call("_current_direction")
 		if direction.dot(other_direction) < 0.65:
 			continue
 		var offset: Vector3 = other_vehicle.global_position - global_position
@@ -167,7 +177,9 @@ func _vehicle_speed_limit(direction: Vector3) -> float:
 		if other == self or not is_instance_valid(other):
 			continue
 		# Ignore crossing or opposing traffic when checking the lead vehicle.
-		var other_direction: Vector3 = other._current_direction()
+		if not other.has_method("_current_direction"):
+			continue
+		var other_direction: Vector3 = other.call("_current_direction")
 		if direction.dot(other_direction) < 0.65:
 			continue
 		var offset: Vector3 = other.global_position - global_position

@@ -10,6 +10,8 @@ func _ready() -> void:
 func _on_body_entered(body: Node3D) -> void:
 	if body.is_in_group("drivable_vehicles"):
 		nearby_vehicle = body as CharacterBody3D
+		if is_instance_valid(MissionManager):
+			MissionManager.notify_garage_reached(body)
 		if OS.has_feature("mobile"):
 			_show_mobile_menu()
 

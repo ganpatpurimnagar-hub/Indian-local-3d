@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/world.gd" id="1_world"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://scenes/vehicle.tscn" id="3_vehicle"]
 [ext_resource type="PackedScene" path="res://scenes/garage.tscn" id="4_garage"]
+[ext_resource type="Script" path="res://scripts/game_ui.gd" id="5_ui"]
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_world")
@@ -16,3 +17,6 @@ position = Vector3(123, 0.0, 50)
 
 [node name="MetroGarage" parent="." instance=ExtResource("4_garage")]
 position = Vector3(128.5, 0.0, 50)
+
+[node name="GameUI" type="CanvasLayer" parent="."]
+script = ExtResource("5_ui")
