@@ -13,7 +13,9 @@ script = ExtResource("1_world")
 position = Vector3(120, 0.2, 50)
 
 [node name="StarterCar" parent="." instance=ExtResource("3_vehicle")]
-position = Vector3(123, 0.0, 50)
+# Keep the starter vehicle outside the garage trigger so the mission cannot
+# register the garage objective immediately when the player enters the car.
+position = Vector3(120.5, 0.0, 50)
 
 [node name="MetroGarage" parent="." instance=ExtResource("4_garage")]
 position = Vector3(128.5, 0.0, 50)
