@@ -24,7 +24,10 @@ func _run() -> void:
 	if scene_change_error != OK:
 		_finish()
 		return
-	await process_frame
+	for wait_frame in range(3):
+		if current_scene != null:
+			break
+		await process_frame
 	var main := current_scene
 	_check(main != null, "Gameplay scene becomes the current scene")
 	if main == null:
