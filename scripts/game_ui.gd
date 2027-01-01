@@ -12,6 +12,7 @@ var qa_overlay_label: Label
 var pause_panel: PanelContainer
 var replay_button: Button
 var qa_overlay_enabled := false
+var _pause_input_locked := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -44,21 +45,27 @@ func _process(_delta: float) -> void:
 	var driver: Variant = vehicle.get("driver")
 	var driving := driver == player
 	var speed := absf(float(vehicle.get("speed"))) if driving else 0.0
-	hud_label.text = "SPEED  %03d km/h\n%s" % [int(speed * 3.6), "DRIVING" if driving else "ON FOOT"]
-	var near_garage := is_instance_valid(garage) and player.global_position.distance_to(garage.global_position) < 12.0
-	hud_label.text += "\n" + ("Metro Garage service bay nearby" if near_garage else "Metro Garage")
+	if is_instance_valid(hud_label):
+		hud_label.text = "SPEED  %03d km/h\n%s" % [int(speed * 3.6), "DRIVING" if driving else "ON FOOT"]
+		var near_garage := is_instance_valid(garage) and player.global_position.distance_to(garage.global_position) < 12.0
+		hud_label.text += "\n" + ("Metro Garage service bay nearby" if near_garage else "Metro Garage")
 	_update_interaction_prompt()
 	_update_qa_overlay()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel"):
-		_toggle_pause()
+	if not event.is_action_pressed("ui_cancel"):
+		return
+	if _pause_input_locked:
 		get_viewport().set_input_as_handled()
+		return
+	_toggle_pause()
+	get_viewport().set_input_as_handled()
 
 func _build_hud() -> void:
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_PASS
+	root.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(root)
 
 	var top := VBoxContainer.new()
@@ -96,14 +103,21 @@ func _build_hud() -> void:
 	qa_overlay_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	qa_overlay_label.add_theme_font_size_override("font_size", 14)
 	qa_overlay_label.visible = false
+	qa_overlay_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(qa_overlay_label)
 
 	var pause_button := Button.new()
 	pause_button.text = "Ⅱ  PAUSE"
 	pause_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	pause_button.position = Vector2(-122, 18)
-	pause_button.pressed.connect(_toggle_pause)
+	pause_button.process_mode = Node.PROCESS_MODE_ALWAYS
+	pause_button.pressed.connect(_on_pause_button_pressed)
 	root.add_child(pause_button)
+
+func _on_pause_button_pressed() -> void:
+	if _pause_input_locked:
+		return
+	_toggle_pause()
 
 func _update_interaction_prompt() -> void:
 	if not is_instance_valid(interaction_prompt_label) or not is_instance_valid(player) or not is_instance_valid(vehicle):
@@ -121,9 +135,14 @@ func _update_interaction_prompt() -> void:
 	interaction_prompt_label.text = ""
 
 func _find_nearest_available_vehicle() -> Node3D:
+	if not is_instance_valid(player):
+		return null
 	var nearest: Node3D
 	var nearest_distance_squared := 3.5 * 3.5
-	for candidate in get_tree().get_nodes_in_group("drivable_vehicles"):
+	var tree := get_tree()
+	if tree == null:
+		return null
+	for candidate in tree.get_nodes_in_group("drivable_vehicles"):
 		if not is_instance_valid(candidate) or not candidate is Node3D:
 			continue
 		if not candidate.has_method("enter_vehicle") or candidate.get("driver") != null:
@@ -136,7 +155,10 @@ func _find_nearest_available_vehicle() -> Node3D:
 	return nearest
 
 func _update_qa_overlay() -> void:
-	if not qa_overlay_enabled or not is_instance_valid(qa_overlay_label) or not is_instance_valid(player):
+	if not qa_overlay_enabled or not is_instance_valid(qa_overlay_label):
+		return
+	if not is_instance_valid(player):
+		qa_overlay_label.text = "QA DEBUG\nFPS: %d\nPlayer: unavailable\nRegion: Unknown" % Engine.get_frames_per_second()
 		return
 	var p := player.global_position
 	qa_overlay_label.text = "QA DEBUG\nFPS: %d\nPlayer: %.1f, %.1f, %.1f\nRegion: %s" % [
@@ -147,14 +169,35 @@ func _get_region_name(position: Vector3) -> String:
 	if not is_instance_valid(world):
 		return "Unknown"
 	var regions: Variant = world.get("region_data")
-	if not regions is Array:
+	if regions == null or not regions is Array:
 		return "Unknown"
 	for region in regions:
 		if region == null:
 			continue
-		var half_size: Vector2 = region.dimensions * 0.5
-		if absf(position.x - region.center.x) <= half_size.x and absf(position.z - region.center.y) <= half_size.y:
-			return str(region.region_name)
+		# Support both Resource instances and plain dictionaries safely.
+		var center: Variant = null
+		var dimensions: Variant = null
+		var region_name: Variant = null
+		if region is Object:
+			if "center" in region:
+				center = region.center
+			if "dimensions" in region:
+				dimensions = region.dimensions
+			if "region_name" in region:
+				region_name = region.region_name
+		elif region is Dictionary:
+			center = region.get("center", null)
+			dimensions = region.get("dimensions", null)
+			region_name = region.get("region_name", null)
+		else:
+			continue
+		if not center is Vector2 or not dimensions is Vector2:
+			continue
+		if dimensions.x <= 0.0 or dimensions.y <= 0.0:
+			continue
+		var half_size: Vector2 = dimensions * 0.5
+		if absf(position.x - center.x) <= half_size.x and absf(position.z - center.y) <= half_size.y:
+			return str(region_name) if region_name != null else "Unnamed Region"
 	return "Unmapped Area"
 
 func _on_mission_updated(title: String, objective: String, completed: bool) -> void:
@@ -173,10 +216,16 @@ func _replay_mission() -> void:
 		SaveManager.save_game()
 
 func _toggle_pause() -> void:
+	if _pause_input_locked:
+		return
+	_pause_input_locked = true
 	if get_tree().paused:
 		_resume()
 	else:
 		_open_pause_menu()
+	# Brief lock prevents the same Escape/button press from double-toggling.
+	await get_tree().create_timer(0.12).timeout
+	_pause_input_locked = false
 
 func _open_pause_menu() -> void:
 	if is_instance_valid(pause_panel):
@@ -192,9 +241,11 @@ func _open_pause_menu() -> void:
 	add_child(pause_panel)
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(320, 400)
+	scroll.process_mode = Node.PROCESS_MODE_WHEN_PAUSED
 	pause_panel.add_child(scroll)
 	var column := VBoxContainer.new()
 	column.custom_minimum_size = Vector2(300, 0)
+	column.process_mode = Node.PROCESS_MODE_WHEN_PAUSED
 	scroll.add_child(column)
 	var heading := Label.new()
 	heading.text = "PAUSED"
@@ -206,6 +257,7 @@ func _open_pause_menu() -> void:
 	var qa_button := Button.new()
 	qa_button.text = "QA Overlay: ON" if qa_overlay_enabled else "QA Overlay: OFF"
 	qa_button.custom_minimum_size.y = 42
+	qa_button.process_mode = Node.PROCESS_MODE_WHEN_PAUSED
 	qa_button.pressed.connect(_toggle_qa_overlay)
 	column.add_child(qa_button)
 	var master_label := Label.new()
@@ -215,8 +267,12 @@ func _open_pause_menu() -> void:
 	master_slider.min_value = 0.0
 	master_slider.max_value = 1.0
 	master_slider.step = 0.05
-	master_slider.value = AudioManager.master_volume
-	master_slider.value_changed.connect(AudioManager.set_master_volume)
+	master_slider.process_mode = Node.PROCESS_MODE_WHEN_PAUSED
+	if is_instance_valid(AudioManager):
+		master_slider.value = AudioManager.master_volume
+		master_slider.value_changed.connect(AudioManager.set_master_volume)
+	else:
+		master_slider.value = 0.8
 	column.add_child(master_slider)
 	var effects_label := Label.new()
 	effects_label.text = "Effects volume"
@@ -225,8 +281,12 @@ func _open_pause_menu() -> void:
 	effects_slider.min_value = 0.0
 	effects_slider.max_value = 1.0
 	effects_slider.step = 0.05
-	effects_slider.value = AudioManager.effects_volume
-	effects_slider.value_changed.connect(AudioManager.set_effects_volume)
+	effects_slider.process_mode = Node.PROCESS_MODE_WHEN_PAUSED
+	if is_instance_valid(AudioManager):
+		effects_slider.value = AudioManager.effects_volume
+		effects_slider.value_changed.connect(AudioManager.set_effects_volume)
+	else:
+		effects_slider.value = 0.8
 	column.add_child(effects_slider)
 
 func _toggle_qa_overlay() -> void:
@@ -243,6 +303,7 @@ func _add_menu_button(parent: VBoxContainer, caption: String, callback: Callable
 	var button := Button.new()
 	button.text = caption
 	button.custom_minimum_size.y = 42
+	button.process_mode = Node.PROCESS_MODE_WHEN_PAUSED
 	button.pressed.connect(callback)
 	parent.add_child(button)
 
