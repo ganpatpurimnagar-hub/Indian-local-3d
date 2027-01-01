@@ -39,15 +39,23 @@ func _ready() -> void:
 	_update_interaction_prompt()
 
 func _process(_delta: float) -> void:
-	if not is_instance_valid(player) or not is_instance_valid(vehicle):
-		return
-	var driver: Variant = vehicle.get("driver")
-	var driving := driver == player
-	var speed := absf(float(vehicle.get("speed"))) if driving else 0.0
-	hud_label.text = "SPEED  %03d km/h\n%s" % [int(speed * 3.6), "DRIVING" if driving else "ON FOOT"]
-	var near_garage := is_instance_valid(garage) and player.global_position.distance_to(garage.global_position) < 12.0
-	hud_label.text += "\n" + ("Metro Garage service bay nearby" if near_garage else "Metro Garage")
-	_update_interaction_prompt()
+	if is_instance_valid(player):
+		if is_instance_valid(vehicle):
+			var driver: Variant = vehicle.get("driver")
+			var driving: bool = driver == player
+			var speed := absf(float(vehicle.get("speed"))) if driving else 0.0
+			if is_instance_valid(hud_label):
+				hud_label.text = "SPEED  %03d km/h\n%s" % [int(speed * 3.6), "DRIVING" if driving else "ON FOOT"]
+				var near_garage := is_instance_valid(garage) and player.global_position.distance_to(garage.global_position) < 12.0
+				hud_label.text += "\n" + ("Metro Garage service bay nearby" if near_garage else "Metro Garage")
+		elif is_instance_valid(hud_label):
+			hud_label.text = "SPEED  --- km/h\nON FOOT"
+		_update_interaction_prompt()
+	else:
+		if is_instance_valid(hud_label):
+			hud_label.text = "PLAYER UNAVAILABLE"
+		if is_instance_valid(interaction_prompt_label):
+			interaction_prompt_label.text = ""
 	_update_qa_overlay()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -149,13 +157,25 @@ func _get_region_name(position: Vector3) -> String:
 	var regions: Variant = world.get("region_data")
 	if not regions is Array:
 		return "Unknown"
+	var selected_region: Resource
+	var selected_area := INF
 	for region in regions:
-		if region == null:
+		if not is_instance_valid(region):
 			continue
-		var half_size: Vector2 = region.dimensions * 0.5
-		if absf(position.x - region.center.x) <= half_size.x and absf(position.z - region.center.y) <= half_size.y:
-			return str(region.region_name)
-	return "Unmapped Area"
+		var centre: Vector2 = region.get("center")
+		var dimensions: Vector2 = region.get("dimensions")
+		if dimensions.x <= 0.0 or dimensions.y <= 0.0:
+			continue
+		var half_size := dimensions * 0.5
+		if absf(position.x - centre.x) > half_size.x or absf(position.z - centre.y) > half_size.y:
+			continue
+		var area := dimensions.x * dimensions.y
+		if area < selected_area:
+			selected_area = area
+			selected_region = region
+	if selected_region == null:
+		return "Unmapped Area"
+	return str(selected_region.get("region_name"))
 
 func _on_mission_updated(title: String, objective: String, completed: bool) -> void:
 	if is_instance_valid(objective_label):

@@ -37,8 +37,9 @@ func can_pass(direction: Vector3) -> bool:
 	var horizontal := absf(direction.x) >= absf(direction.z)
 	return (phase == 0 and horizontal) or (phase == 3 and not horizontal)
 
-func is_pedestrian_walk() -> bool:
-	return phase == 2 or phase == 5
+func is_pedestrian_walk(horizontal_crossing: bool) -> bool:
+	# Phase 2 serves the north/south crosswalk; phase 5 serves east/west.
+	return (phase == 2 and not horizontal_crossing) or (phase == 5 and horizontal_crossing)
 
 func _create_signal_heads() -> void:
 	_add_signal_head(intersection_center + Vector3(-3.0, 0.0, -3.0), true)
@@ -86,7 +87,7 @@ func _make_lamp(tint: Color) -> MeshInstance3D:
 	material.albedo_color = tint
 	material.emission_enabled = true
 	material.emission = tint * 0.025
-	mesh.material = material
+	lamp.material_override = material
 	return lamp
 
 func _update_lamps() -> void:
