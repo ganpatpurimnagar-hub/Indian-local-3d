@@ -41,38 +41,66 @@ jobs:
           use-dotnet: false
           include-templates: true
 
-      - name: Configure Godot Android SDK paths
+      - name: Configure Godot 4.3 Android export settings
         shell: bash
         run: |
+          set -euo pipefail
+          ANDROID_SDK_PATH="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$ANDROID_SDK_PATH"
+          test -d "$ANDROID_SDK_PATH"
+          test -n "$JAVA_HOME"
+          test -d "$JAVA_HOME"
+
+          DEBUG_KEYSTORE="$RUNNER_TEMP/godot-debug.keystore"
+          if [[ ! -s "$DEBUG_KEYSTORE" ]]; then
+            keytool -genkeypair -v \
+              -keystore "$DEBUG_KEYSTORE" \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
           mkdir -p "$HOME/.config/godot"
           cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
 
           [resource]
-          android/android_sdk_path = "$ANDROID_HOME"
-          android/java_sdk_path = "$JAVA_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_SDK_PATH"
+          export/android/debug_keystore = "$DEBUG_KEYSTORE"
           EOF
+
+          echo "Godot Android Java SDK: $JAVA_HOME"
+          echo "Godot Android SDK: $ANDROID_SDK_PATH"
+          echo "Godot debug keystore generated: $DEBUG_KEYSTORE"
 
       - name: Verify toolchain
         run: |
           godot --version
           java -version
           sdkmanager --version
+          keytool -list -keystore "$RUNNER_TEMP/godot-debug.keystore" -storepass android -alias androiddebugkey
 
       - name: Import project
         run: godot --headless --editor --path . --quit
 
-      - name: Export debug APK
+      - name: Export debug APK (verbose)
+        shell: bash
         run: |
+          set -o pipefail
           mkdir -p build
-          godot --headless --path . --export-debug "Android" build/IndianLocal3D-debug.apk
-          test -s build/IndianLocal3D-debug.apk
-          unzip -t build/IndianLocal3D-debug.apk
+          godot --headless --verbose --path . --export-debug "Android" build/indian-local-3d-debug.apk 2>&1 | tee build/android-export.log
+          test -s build/indian-local-3d-debug.apk
+          unzip -t build/indian-local-3d-debug.apk
 
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: indian-local-3d-android-debug-apk
-          path: build/IndianLocal3D-debug.apk
+          path: build/indian-local-3d-debug.apk
           if-no-files-found: error
           retention-days: 14
