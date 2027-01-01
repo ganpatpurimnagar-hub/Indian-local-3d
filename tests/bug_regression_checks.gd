@@ -37,16 +37,20 @@ func _run() -> void:
 	await physics_frame
 
 	var mesh_nodes := main.find_children("*", "MeshInstance3D", true, false)
-	print("MESH_INSTANCE_COUNT: ", mesh_nodes.size())
+	var invalid_mesh_count := 0
 	for mesh_node in mesh_nodes:
 		var mesh_instance := mesh_node as MeshInstance3D
 		if mesh_instance.mesh == null:
-			print("NULL_MESH_INSTANCE: ", mesh_instance.get_path())
+			invalid_mesh_count += 1
+			push_error("MeshInstance3D has no Mesh resource: %s" % mesh_instance.get_path())
 			continue
 		var mesh_resource: Mesh = mesh_instance.mesh
 		var mesh_rid := mesh_resource.get_rid()
-		var surface_count := mesh_resource.get_surface_count() if mesh_rid.is_valid() else -1
-		print("MESH_RESOURCE: ", mesh_instance.get_path(), " class=", mesh_resource.get_class(), " rid_valid=", mesh_rid.is_valid(), " surfaces=", surface_count)
+		if not mesh_rid.is_valid() or mesh_resource.get_surface_count() <= 0:
+			invalid_mesh_count += 1
+			push_error("MeshInstance3D has an invalid or empty Mesh resource: %s" % mesh_instance.get_path())
+	_check(not mesh_nodes.is_empty(), "Gameplay scene creates mesh instances")
+	_check(invalid_mesh_count == 0, "All live gameplay MeshInstance3D resources have valid RIDs and surfaces")
 
 	var starter := main.get_node_or_null("StarterCar") as CharacterBody3D
 	var garage := main.get_node_or_null("MetroGarage") as Area3D
