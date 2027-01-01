@@ -64,3 +64,6 @@ jobs:
             exit 1
           fi
           echo "Strict Godot error gate passed for menu and gameplay scenes with zero engine errors."
+
+      - name: Run gameplay bug regression checks
+        run: godot --headless --path . --script res://tests/bug_regression_checks.gd
