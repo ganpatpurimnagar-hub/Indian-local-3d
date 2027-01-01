@@ -16,7 +16,7 @@ func set_effects_volume(value: float) -> void:
 func _apply_volumes() -> void:
 	var bus := AudioServer.get_bus_index("Master")
 	if bus >= 0:
-		AudioServer.set_bus_volume_linear(bus, master_volume)
+		AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(master_volume, 0.0001)))
 
 func play_ui_click() -> void:
 	_play_tone(620.0, 0.045)
