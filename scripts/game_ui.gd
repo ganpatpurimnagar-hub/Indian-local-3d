@@ -6,6 +6,7 @@ var garage: Node3D
 var hud_label: Label
 var objective_label: Label
 var pause_panel: PanelContainer
+var replay_button: Button
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -17,6 +18,12 @@ func _ready() -> void:
 	MissionManager.mission_updated.connect(_on_mission_updated)
 	_on_mission_updated("Metro Garage Run", MissionManager.get_objective_text(), MissionManager.mission_completed)
 	SaveManager.load_game()
+	replay_button = Button.new()
+	replay_button.text = "Replay Starter Mission"
+	replay_button.position = Vector2(16, 145)
+	replay_button.visible = MissionManager.mission_completed
+	replay_button.pressed.connect(_replay_mission)
+	add_child(replay_button)
 
 func _process(_delta: float) -> void:
 	if not is_instance_valid(player) or not is_instance_valid(vehicle):
@@ -58,6 +65,12 @@ func _build_hud() -> void:
 func _on_mission_updated(title: String, objective: String, _completed: bool) -> void:
 	if is_instance_valid(objective_label):
 		objective_label.text = title + "\n" + objective
+	if is_instance_valid(replay_button):
+		replay_button.visible = _completed
+
+func _replay_mission() -> void:
+	MissionManager.start_starter_mission()
+	SaveManager.save_game()
 
 func _toggle_pause() -> void:
 	if get_tree().paused:
