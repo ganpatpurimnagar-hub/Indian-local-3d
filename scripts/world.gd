@@ -322,9 +322,10 @@ func _create_traffic() -> void:
 		traffic_car.set("intersection_position", Vector3(120, 0.55, 75) if uses_north_signal else Vector3(120, 0.55, 50))
 		traffic_car.set("signal_controller", get_node("NorthCorridorTrafficSignal") if uses_north_signal else get_node("MetroTrafficSignal"))
 		if i == 4 or i == 5:
-			traffic_car.set("additional_signal_checks", [
+			var extra_signal_checks: Array[Dictionary] = [
 				{"position": Vector3(120.0, 0.55, 75.0), "controller": get_node("NorthCorridorTrafficSignal")}
-			])
+			]
+			traffic_car.set("additional_signal_checks", extra_signal_checks)
 		var body_collision := CollisionShape3D.new()
 		body_collision.name = "TrafficBodyCollision"
 		var body_collision_shape := BoxShape3D.new()
