@@ -17,16 +17,23 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if patrol_points.size() < 2:
 		return
-	if wait_for_crossing_signal and crossing_controller != null and not crossing_controller.is_pedestrian_walk():
-		velocity.x = 0.0
-		velocity.z = 0.0
-		velocity.y -= gravity * delta
-		move_and_slide()
-		return
-
 	var target := patrol_points[target_index]
 	var offset := target - global_position
 	offset.y = 0.0
+	if wait_for_crossing_signal:
+		var horizontal_crossing := absf(offset.x) > absf(offset.z)
+		if not is_instance_valid(crossing_controller) or not crossing_controller.has_method("is_pedestrian_walk"):
+			velocity.x = 0.0
+			velocity.z = 0.0
+			velocity.y -= gravity * delta
+			move_and_slide()
+			return
+		if not bool(crossing_controller.call("is_pedestrian_walk", horizontal_crossing)):
+			velocity.x = 0.0
+			velocity.z = 0.0
+			velocity.y -= gravity * delta
+			move_and_slide()
+			return
 	if offset.length() < 0.45:
 		target_index = (target_index + 1) % patrol_points.size()
 		return
