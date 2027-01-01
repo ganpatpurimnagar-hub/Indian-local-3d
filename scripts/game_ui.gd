@@ -42,7 +42,7 @@ func _process(_delta: float) -> void:
 	if is_instance_valid(player):
 		if is_instance_valid(vehicle):
 			var driver: Variant = vehicle.get("driver")
-			var driving := driver == player
+			var driving: bool = driver == player
 			var speed := absf(float(vehicle.get("speed"))) if driving else 0.0
 			if is_instance_valid(hud_label):
 				hud_label.text = "SPEED  %03d km/h\n%s" % [int(speed * 3.6), "DRIVING" if driving else "ON FOOT"]
