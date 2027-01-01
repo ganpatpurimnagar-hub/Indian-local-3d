@@ -119,9 +119,10 @@ func _resume() -> void:
 
 func _restart() -> void:
 	get_tree().paused = false
+	SaveManager.clear_save()
 	get_tree().reload_current_scene()
 
 func _quit_to_menu() -> void:
 	SaveManager.save_game()
 	get_tree().paused = false
-	get_tree().change_scene_to_file("res://scenes/main.tscn")
+	get_tree().change_scene_to_file("res://scenes/menu.tscn")
