@@ -19,10 +19,17 @@ func _run() -> void:
 		_finish()
 		return
 
-	var main := packed_scene.instantiate()
-	current_scene = main
-	root.add_child(main)
+	var scene_change_error := change_scene_to_packed(packed_scene)
+	_check(scene_change_error == OK, "Gameplay scene can be installed as the current scene")
+	if scene_change_error != OK:
+		_finish()
+		return
 	await process_frame
+	var main := current_scene
+	_check(main != null, "Gameplay scene becomes the current scene")
+	if main == null:
+		_finish()
+		return
 	await physics_frame
 	await physics_frame
 
@@ -76,9 +83,6 @@ func _run() -> void:
 		var overlay := ui.get("qa_overlay_label") as Label
 		_check(overlay != null and overlay.text.contains("QA DEBUG"), "QA overlay continues updating without a vehicle reference")
 
-	if is_instance_valid(main):
-		main.queue_free()
-	await process_frame
 	_finish()
 
 func _finish() -> void:
