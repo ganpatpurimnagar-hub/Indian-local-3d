@@ -26,6 +26,11 @@ func _run() -> void:
 	await physics_frame
 	await physics_frame
 
+	for mesh_node in main.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := mesh_node as MeshInstance3D
+		if mesh_instance.mesh == null:
+			print("NULL_MESH_INSTANCE: ", mesh_instance.get_path())
+
 	var starter := main.get_node_or_null("StarterCar") as CharacterBody3D
 	var garage := main.get_node_or_null("MetroGarage") as Area3D
 	_check(starter != null and garage != null, "Starter vehicle and garage exist")
