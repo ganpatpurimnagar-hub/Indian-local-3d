@@ -47,14 +47,16 @@ jobs:
           parse_error_count="$(grep -Eic 'Parse Error' "$log_file" || true)"
           null_mesh_count="$(grep -Fic 'at: mesh_get_surface_count ' "$log_file" || true)"
           unexpected_error_count="$(grep -Eic 'ERROR:' "$log_file" || true)"
+          missing_icon_count="$(grep -Eic 'No project icon specified|missing.*icon' "$log_file" || true)"
 
           echo "GODOT_EXIT_CODE=$godot_exit"
           echo "SCRIPT_ERROR_COUNT=$script_error_count"
           echo "PARSE_ERROR_COUNT=$parse_error_count"
           echo "MESH_GET_SURFACE_COUNT=$null_mesh_count"
+          echo "MISSING_ICON_COUNT=$missing_icon_count"
           echo "ERROR_LINE_COUNT=$unexpected_error_count"
 
-          if [ "$godot_exit" -ne 0 ] || [ "$script_error_count" -ne 0 ] || [ "$parse_error_count" -ne 0 ] || [ "$unexpected_error_count" -ne 0 ]; then
+          if [ "$godot_exit" -ne 0 ] || [ "$script_error_count" -ne 0 ] || [ "$parse_error_count" -ne 0 ] || [ "$unexpected_error_count" -ne 0 ] || [ "$missing_icon_count" -ne 0 ]; then
             echo "Strict Godot error gate failed."
             exit 1
           fi
