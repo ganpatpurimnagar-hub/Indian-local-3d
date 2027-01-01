@@ -28,7 +28,7 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if not is_instance_valid(player) or not is_instance_valid(vehicle):
 		return
-	var driving := vehicle.get("driver") == player
+	var driving: bool = vehicle.get("driver") == player
 	var speed := absf(float(vehicle.get("speed"))) if driving else 0.0
 	hud_label.text = "SPEED  %03d km/h\n%s" % [int(speed * 3.6), "DRIVING" if driving else "ON FOOT"]
 	var near_garage := is_instance_valid(garage) and player.global_position.distance_to(garage.global_position) < 12.0
