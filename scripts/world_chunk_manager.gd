@@ -163,16 +163,6 @@ func _make_material(tint: Color) -> StandardMaterial3D:
 	material.roughness = 1.0
 	return material
 
-func _exit_tree() -> void:
-	# Release generated mesh RIDs while their MeshInstance3D nodes are still valid.
-	# This avoids stale renderer references when the streamed world is torn down.
-	var chunks_to_release: Array = _loaded_chunks.values()
-	_loaded_chunks.clear()
-	for chunk_variant in chunks_to_release:
-		var chunk := chunk_variant as MeshInstance3D
-		if is_instance_valid(chunk):
-			chunk.mesh = null
-
 func _unload_distant_chunks(centre: Vector2i) -> void:
 	var keys_to_remove: Array[Vector2i] = []
 	for key_variant in _loaded_chunks.keys():
