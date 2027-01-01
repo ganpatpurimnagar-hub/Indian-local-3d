@@ -19,6 +19,12 @@ func start_starter_mission() -> void:
 	current_vehicle = null
 	garage_reached = false
 	vehicle_serviced = false
+	var main := get_tree().current_scene
+	if main != null:
+		var starter := main.get_node_or_null("StarterCar")
+		if is_instance_valid(starter) and starter.get("driver") != null:
+			current_vehicle = starter
+			objective_index = 1
 	_emit_update()
 
 func notify_vehicle_entered(vehicle: Node) -> void:
