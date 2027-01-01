@@ -51,7 +51,8 @@ jobs:
           test -n "$JAVA_HOME"
           test -d "$JAVA_HOME"
 
-          DEBUG_KEYSTORE="$RUNNER_TEMP/godot-debug.keystore"
+          mkdir -p .godot-ci "$HOME/.config/godot"
+          DEBUG_KEYSTORE="$GITHUB_WORKSPACE/.godot-ci/android-debug.keystore"
           if [[ ! -s "$DEBUG_KEYSTORE" ]]; then
             keytool -genkeypair -v \
               -keystore "$DEBUG_KEYSTORE" \
@@ -64,7 +65,6 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
 
-          mkdir -p "$HOME/.config/godot"
           cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
 
@@ -76,17 +76,40 @@ jobs:
 
           echo "Godot Android Java SDK: $JAVA_HOME"
           echo "Godot Android SDK: $ANDROID_SDK_PATH"
-          echo "Godot debug keystore generated: $DEBUG_KEYSTORE"
+          echo "Godot debug keystore: $DEBUG_KEYSTORE"
 
       - name: Verify toolchain
         run: |
           godot --version
           java -version
           sdkmanager --version
-          keytool -list -keystore "$RUNNER_TEMP/godot-debug.keystore" -storepass android -alias androiddebugkey
+          keytool -list -keystore "$GITHUB_WORKSPACE/.godot-ci/android-debug.keystore" -storepass android -alias androiddebugkey
 
       - name: Import project
         run: godot --headless --editor --path . --quit
+
+      - name: Diagnose Godot Android export configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "=== Godot 4.3 Android export template directory ==="
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/4.3.stable"
+          ls -la "$TEMPLATE_DIR"
+          echo "=== Android debug template exact path check ==="
+          if [[ -s "$TEMPLATE_DIR/android_debug.apk" ]]; then
+            echo "FOUND: $TEMPLATE_DIR/android_debug.apk"
+          else
+            echo "MISSING: $TEMPLATE_DIR/android_debug.apk"
+            echo "=== Search nearby template locations ==="
+            find "$HOME/.local/share/godot/export_templates" -maxdepth 4 -type f -name 'android_debug.apk' -print 2>/dev/null || true
+            exit 1
+          fi
+          echo "=== project.godot rendering / ETC2 / ASTC settings ==="
+          grep -iE "etc2|astc|rendering_method" project.godot || true
+          echo "=== Godot editor_settings-4.tres ==="
+          cat "$HOME/.config/godot/editor_settings-4.tres"
+          echo "=== Debug keystore preset file ==="
+          ls -l .godot-ci/android-debug.keystore
 
       - name: Export debug APK (verbose)
         shell: bash
