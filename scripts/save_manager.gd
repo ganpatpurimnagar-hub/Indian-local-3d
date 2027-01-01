@@ -46,3 +46,7 @@ func load_game() -> bool:
 	if mission_data is Dictionary:
 		MissionManager.apply_save_state(mission_data)
 	return true
+
+func clear_save() -> void:
+	if FileAccess.file_exists(SAVE_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
