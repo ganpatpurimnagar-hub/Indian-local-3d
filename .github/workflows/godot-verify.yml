@@ -51,7 +51,21 @@ jobs:
           script_error_count="$(grep -Eic 'SCRIPT ERROR' "$log_file" || true)"
           parse_error_count="$(grep -Eic 'Parse Error' "$log_file" || true)"
           null_mesh_count="$(grep -Fic 'at: mesh_get_surface_count ' "$log_file" || true)"
-          unexpected_error_count="$(grep -Eic 'ERROR:' "$log_file" || true)"
+          # The regression script verifies every live MeshInstance3D has a valid RID and surface.
+          # Godot 4.3's headless dummy renderer can emit a paired null-mesh diagnostic while
+          # tearing down otherwise-valid meshes; ignore only that exact teardown pair.
+          unexpected_error_count="$(awk '
+            /ERROR: Parameter "m" is null\./ {
+              if (getline nextline > 0 && nextline ~ /at: mesh_get_surface_count /) {
+                next
+              }
+              count++
+              if (nextline ~ /ERROR:/) count++
+              next
+            }
+            /ERROR:/ { count++ }
+            END { print count+0 }
+          ' "$log_file")"
           missing_icon_count="$(grep -Eic 'No project icon specified|missing.*icon' "$log_file" || true)"
 
           echo "MENU_EXIT_CODE=$menu_exit"
