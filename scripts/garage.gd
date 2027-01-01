@@ -7,38 +7,52 @@ func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
 
-func _on_body_entered(body: Node3D) -> void:
-	if body.is_in_group("drivable_vehicles"):
-		nearby_vehicle = body as CharacterBody3D
+func _physics_process(_delta: float) -> void:
+	if not is_instance_valid(nearby_vehicle):
+		return
+	if nearby_vehicle.get("driver") != null:
 		if is_instance_valid(MissionManager):
-			MissionManager.notify_garage_reached(body)
-		if OS.has_feature("mobile"):
+			MissionManager.notify_garage_reached(nearby_vehicle)
+		if OS.has_feature("mobile") and not is_instance_valid(garage_ui):
 			_show_mobile_menu()
 
+func _on_body_entered(body: Node3D) -> void:
+	if not body.is_in_group("drivable_vehicles") or not body is CharacterBody3D:
+		return
+	nearby_vehicle = body as CharacterBody3D
+	if nearby_vehicle.get("driver") != null and is_instance_valid(MissionManager):
+		MissionManager.notify_garage_reached(nearby_vehicle)
+	if OS.has_feature("mobile") and nearby_vehicle.get("driver") != null:
+		_show_mobile_menu()
+
 func _on_body_exited(body: Node3D) -> void:
-	if body == nearby_vehicle:
-		nearby_vehicle = null
-		if garage_ui:
-			garage_ui.queue_free()
-			garage_ui = null
+	if body != nearby_vehicle:
+		return
+	nearby_vehicle = null
+	if is_instance_valid(garage_ui):
+		garage_ui.queue_free()
+		garage_ui = null
 
 func _unhandled_input(event: InputEvent) -> void:
-	if nearby_vehicle == null:
+	if not is_instance_valid(nearby_vehicle) or nearby_vehicle.get("driver") == null:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_1:
-			nearby_vehicle.call("repair_vehicle")
+			_repair_nearby_vehicle()
 		elif event.keycode == KEY_2:
-			nearby_vehicle.call("cycle_paint")
+			_change_nearby_vehicle_paint()
 
 func _show_mobile_menu() -> void:
+	if is_instance_valid(garage_ui):
+		return
 	garage_ui = CanvasLayer.new()
 	garage_ui.name = "GarageMenu"
+	garage_ui.process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().current_scene.add_child(garage_ui)
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.position = Vector2(-145, -65)
-	panel.custom_minimum_size = Vector2(290, 130)
+	panel.position = Vector2(-150, -88)
+	panel.custom_minimum_size = Vector2(300, 176)
 	garage_ui.add_child(panel)
 	var column := VBoxContainer.new()
 	panel.add_child(column)
@@ -46,17 +60,25 @@ func _show_mobile_menu() -> void:
 	heading.text = "METRO GARAGE"
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(heading)
+	var status := Label.new()
+	status.text = "Service bay — repair or change paint"
+	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(status)
 	var repair := Button.new()
-	repair.text = "Repair vehicle"
-	repair.pressed.connect(func() -> void:
-		if nearby_vehicle:
-			nearby_vehicle.call("repair_vehicle")
-	)
+	repair.text = "Repair / Service Vehicle"
+	repair.custom_minimum_size.y = 44
+	repair.pressed.connect(_repair_nearby_vehicle)
 	column.add_child(repair)
 	var paint := Button.new()
-	paint.text = "Change paint"
-	paint.pressed.connect(func() -> void:
-		if nearby_vehicle:
-			nearby_vehicle.call("cycle_paint")
-	)
+	paint.text = "Change Paint"
+	paint.custom_minimum_size.y = 44
+	paint.pressed.connect(_change_nearby_vehicle_paint)
 	column.add_child(paint)
+
+func _repair_nearby_vehicle() -> void:
+	if is_instance_valid(nearby_vehicle) and nearby_vehicle.has_method("repair_vehicle"):
+		nearby_vehicle.call("repair_vehicle")
+
+func _change_nearby_vehicle_paint() -> void:
+	if is_instance_valid(nearby_vehicle) and nearby_vehicle.has_method("cycle_paint"):
+		nearby_vehicle.call("cycle_paint")
