@@ -86,7 +86,7 @@ func _make_lamp(tint: Color) -> MeshInstance3D:
 	material.albedo_color = tint
 	material.emission_enabled = true
 	material.emission = tint * 0.025
-	mesh.material = material
+	lamp.material_override = material
 	return lamp
 
 func _update_lamps() -> void:
