@@ -157,7 +157,9 @@ func _has_overlapping_traffic_vehicle(direction: Vector3) -> bool:
 		# Only apply emergency braking to a vehicle ahead in the same lane.
 		# Crossing traffic is handled by the signal controller; stopping both
 		# cars on overlapping cross-traffic volumes can otherwise deadlock them.
-		var other_direction: Vector3 = other_vehicle._current_direction()
+		if not other_vehicle.has_method("_current_direction"):
+			continue
+		var other_direction: Vector3 = other_vehicle.call("_current_direction")
 		if direction.dot(other_direction) < 0.65:
 			continue
 		var offset: Vector3 = other_vehicle.global_position - global_position
