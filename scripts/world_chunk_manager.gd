@@ -84,7 +84,12 @@ func _create_chunk(key: Vector2i) -> void:
 	tile.name = "WorldChunk_%d_%d" % [key.x, key.y]
 	tile.mesh = _build_chunk_mesh(start_x, start_z, width, depth)
 	tile.position.y = 0.025
-	tile.material_override = _terrain_material
+	var chunk_mesh := tile.mesh as ArrayMesh
+	if chunk_mesh == null or chunk_mesh.get_surface_count() == 0:
+		tile.queue_free()
+		push_warning("WorldChunkManager: generated an empty terrain mesh for chunk %s." % key)
+		return
+	chunk_mesh.surface_set_material(0, _terrain_material)
 	add_child(tile)
 	_loaded_chunks[key] = tile
 

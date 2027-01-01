@@ -65,7 +65,7 @@ func _create_ground() -> void:
 	mesh_instance.position = Vector3(WORLD_WIDTH * 0.5, -0.3, WORLD_DEPTH * 0.5)
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color(0.18, 0.25, 0.19)
-	mesh_instance.material_override = material
+	box.material = material
 	body.add_child(mesh_instance)
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
@@ -85,7 +85,7 @@ func _create_regions() -> void:
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = data.display_color
 		mat.roughness = 1.0
-		region.material_override = mat
+		mesh.material = mat
 		add_child(region)
 
 func _create_roads() -> void:
@@ -127,7 +127,7 @@ func _add_marking(location: Vector3, dimensions: Vector3, material: Material) ->
 	mesh.size = dimensions
 	marking.mesh = mesh
 	marking.position = location
-	marking.material_override = material
+	mesh.material = material
 	add_child(marking)
 
 
@@ -143,7 +143,7 @@ func _add_road(a: Vector3, b: Vector3, width: float) -> void:
 	road.rotation.y = -atan2(b.z-a.z, b.x-a.x) + PI*0.5
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.10,0.11,0.12)
-	road.material_override = mat
+	mesh.material = mat
 	add_child(road)
 
 func _create_landmarks() -> void:
@@ -165,7 +165,7 @@ func _add_landmark(label: String, location: Vector3, dimensions: Vector3, tint: 
 	marker.position = location
 	var material := StandardMaterial3D.new()
 	material.albedo_color = tint
-	marker.material_override = material
+	mesh.material = material
 	add_child(marker)
 
 func _create_sun() -> void:
@@ -201,7 +201,7 @@ func _create_metro_blocks() -> void:
 		var material := StandardMaterial3D.new()
 		material.albedo_color = building_colors[i % building_colors.size()]
 		material.roughness = 0.82
-		building.material_override = material
+		mesh.material = material
 		building_body.add_child(building)
 		var collision := CollisionShape3D.new()
 		var shape := BoxShape3D.new()
@@ -240,7 +240,7 @@ func _create_pedestrians() -> void:
 		body_mesh.position.y = 0.75
 		var body_material := StandardMaterial3D.new()
 		body_material.albedo_color = Color(0.72, 0.48 + float(i) * 0.06, 0.30)
-		body_mesh.material_override = body_material
+		capsule_mesh.material = body_material
 		pedestrian.add_child(body_mesh)
 		pedestrian.position = routes[i][0]
 		add_child(pedestrian)
@@ -273,7 +273,7 @@ func _create_pedestrians() -> void:
 		visual.position.y = 0.75
 		var material := StandardMaterial3D.new()
 		material.albedo_color = Color(0.22, 0.48, 0.72) if i == 0 else Color(0.72, 0.42, 0.18)
-		visual.material_override = material
+		mesh.material = material
 		crosser.add_child(visual)
 		crosser.position = crossing_routes[i][0]
 		add_child(crosser)
@@ -328,7 +328,7 @@ func _create_traffic() -> void:
 		body_material.albedo_color = paint_colors[i]
 		body_material.metallic = 0.25
 		body_material.roughness = 0.48
-		body.material_override = body_material
+		body_mesh.material = body_material
 		traffic_car.add_child(body)
 		var cabin_mesh := BoxMesh.new()
 		cabin_mesh.size = Vector3(1.15, 0.48, 1.35)
@@ -338,6 +338,6 @@ func _create_traffic() -> void:
 		var glass := StandardMaterial3D.new()
 		glass.albedo_color = Color(0.12, 0.20, 0.25)
 		glass.metallic = 0.35
-		cabin.material_override = glass
+		cabin_mesh.material = glass
 		traffic_car.add_child(cabin)
 		add_child(traffic_car)

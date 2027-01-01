@@ -1,0 +1,4 @@
+# Review ownership for core world and project configuration.
+scripts/world.gd @ganpatpurimnagar-hub
+scripts/traffic_car.gd @ganpatpurimnagar-hub
+project.godot @ganpatpurimnagar-hub

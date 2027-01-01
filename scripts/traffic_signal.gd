@@ -53,7 +53,7 @@ func _add_signal_head(location: Vector3, faces_horizontal: bool) -> void:
 	pole.mesh = pole_mesh
 	var pole_material := StandardMaterial3D.new()
 	pole_material.albedo_color = Color(0.10, 0.11, 0.12)
-	pole.material_override = pole_material
+	pole_mesh.material = pole_material
 	pole.position = location + Vector3(0.0, 1.5, 0.0)
 	add_child(pole)
 	var housing := MeshInstance3D.new()
@@ -63,7 +63,7 @@ func _add_signal_head(location: Vector3, faces_horizontal: bool) -> void:
 	housing.position = location + Vector3(0.0, 2.05, 0.0)
 	var housing_material := StandardMaterial3D.new()
 	housing_material.albedo_color = Color(0.055, 0.06, 0.065)
-	housing.material_override = housing_material
+	housing_mesh.material = housing_material
 	add_child(housing)
 	var red := _make_lamp(Color(0.9, 0.04, 0.025))
 	var amber := _make_lamp(Color(0.95, 0.48, 0.02))
@@ -86,7 +86,7 @@ func _make_lamp(tint: Color) -> MeshInstance3D:
 	material.albedo_color = tint
 	material.emission_enabled = true
 	material.emission = tint * 0.025
-	lamp.material_override = material
+	mesh.material = material
 	return lamp
 
 func _update_lamps() -> void:
