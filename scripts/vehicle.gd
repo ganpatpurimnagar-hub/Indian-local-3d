@@ -17,6 +17,7 @@ var camera_pitch := -0.16
 var touch_layer: CanvasLayer
 var _interaction_locked_until_msec := 0
 var _exit_requested := false
+var is_repaired := true
 
 func _ready() -> void:
 	add_to_group("drivable_vehicles")
@@ -220,8 +221,37 @@ func repair_vehicle() -> void:
 	speed = 0.0
 	velocity = Vector3.ZERO
 	global_position.y = maxf(global_position.y, 0.0)
+	is_repaired = true
 	if is_instance_valid(MissionManager):
 		MissionManager.notify_vehicle_repaired(self)
+
+func get_save_state() -> Dictionary:
+	return {
+		"position": [global_position.x, global_position.y, global_position.z],
+		"paint_index": int(get_meta("paint_index", 0)),
+		"is_repaired": is_repaired
+	}
+
+func apply_save_state(data: Dictionary) -> void:
+	var position_data: Variant = data.get("position", [])
+	if position_data is Array and position_data.size() == 3:
+		global_position = Vector3(float(position_data[0]), float(position_data[1]), float(position_data[2]))
+	is_repaired = bool(data.get("is_repaired", true))
+	var colors := [Color(0.12, 0.32, 0.68), Color(0.72, 0.12, 0.10), Color(0.12, 0.48, 0.28), Color(0.72, 0.68, 0.55), Color(0.10, 0.11, 0.13)]
+	var paint_index := clampi(int(data.get("paint_index", 0)), 0, colors.size() - 1)
+	set_meta("paint_index", paint_index)
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = colors[paint_index]
+	paint.metallic = 0.55
+	paint.roughness = 0.32
+	var body := get_node_or_null("Body") as MeshInstance3D
+	var roof := get_node_or_null("Roof") as MeshInstance3D
+	if body != null:
+		body.material_override = paint
+	if roof != null:
+		roof.material_override = paint
+	if is_repaired:
+		repair_vehicle()
 
 func cycle_paint() -> void:
 	var colors := [
