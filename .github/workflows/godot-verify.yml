@@ -32,6 +32,9 @@ jobs:
       - name: Repeat import and parse project
         run: godot --headless --editor --path . --quit
 
+      - name: Run gameplay bug regression checks
+        run: godot --headless --path . --script res://tests/bug_regression_checks.gd
+
       - name: Launch menu and gameplay scenes for 120 frames with strict error gate
         shell: bash
         run: |
@@ -65,5 +68,3 @@ jobs:
           fi
           echo "Strict Godot error gate passed for menu and gameplay scenes with zero engine errors."
 
-      - name: Run gameplay bug regression checks
-        run: godot --headless --path . --script res://tests/bug_regression_checks.gd
